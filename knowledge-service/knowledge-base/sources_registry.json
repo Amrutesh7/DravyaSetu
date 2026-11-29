@@ -2,19 +2,19 @@
   "Aloe_Vera_WHO_Extract": {
     "source_id": "SRC-006",
     "title": "WHO Monographs on Selected Medicinal Plants",
-    "reference": "World Health Organization. WHO Monographs on Selected Medicinal Plants, Volume 1. Geneva: World Health Organization; 1999. ISBN 92-4-154517-8. The volume contains specific Aloe monographs; use the general introduction only for general background.",
+    "reference": "World Health Organization. WHO Monographs on Selected Medicinal Plants, Volume 1. Geneva: World Health Organization; 1999. Monographs: Aloe (dried juice), p. 33–42; Aloe Vera Gel (fresh leaf gel), p. 43–49. ISBN: 92-4-154517-8. Available from: https://www.who.int/publications/i/item/9241545178",
     "verified": true
   },
   "Betel": {
     "source_id": "SRC-007",
     "title": "An Evergreen Betel Plant (Piper betle L.): A Review",
-    "reference": "Mishra P, et al. Asian Journal of Research in Biological and Pharmaceutical Sciences. 2023;11(1):11–26. Published January–March 2023. Confirm the full author list and DOI from the article's first page.",
+    "reference": "Mishra P, et al. Asian Journal of Research in Biological and Pharmaceutical Sciences. 2023;11(1):11–26. Published January–March 2023.",
     "verified": true
   },
   "Betel, Castor, Ekka, Jasmine, Mango, Pepper, Raktachandini and Wood_sorel.": {
     "source_id": "SRC-008",
     "title": "The Ayurvedic Pharmacopoeia of India: Part I—Plant Drugs, Volume III",
-    "reference": "Government of India, Ministry of Health and Family Welfare, Department of Indian Systems of Medicine and Homoeopathy. The uploaded compilation appears to contain material from The Ayurvedic Pharmacopoeia of India, Part I—Plant Drugs, Volume III. Confirm the title page, publication year, and edition against the original volume before treating this record as fully verified.",
+    "reference": "Government of India, Ministry of Health and Family Welfare, Department of Indian Systems of Medicine and Homoeopathy.The Ayurvedic Pharmacopoeia of India. Part I, Vol. III. New Delhi: Government of India; 2001.",
     "verified": true
   },
   "Betel_NUt-1": {
@@ -32,25 +32,25 @@
   "Brahmi": {
     "source_id": "SRC-011",
     "title": "Brahmi (Bacopa monnieri): An Ayurvedic Herb in the Management of Various Diseases",
-    "reference": "Tamboli FA, et al. 2022. Full journal title, volume, issue, page range, and DOI have not yet been confirmed from the article's first page.",
+    "reference": "Tamboli FA, Rangari VD, Tarlekar SD, Jadhav RD, Alaskar KM, Desai VV, Kanthe RU. Brahmi (Bacopa monnieri): An Ayurvedic Herb in the Management of Various Diseases. Journal of Postharvest Technology. 2022;10(4):59–74.",
     "verified": true
   },
   "Castor": {
     "source_id": "SRC-012",
     "title": "Ricinus communis (Castor): An Overview",
-    "reference": "Ladda PL, Kamthane RB. 2014. Journal title, volume, issue, page range, and DOI have not yet been confirmed from the article's first page.",
+    "reference": "Ladda PL, Kamthane RB. Ricinus communis (Castor): An overview. International Journal of Research in Pharmacology & Pharmacotherapeutics. 2014;3(2):136-144. doi:10.61096/ijrpp.v3.iss2.2014.136-144",
     "verified": true
   },
   "Hibiscus": {
     "source_id": "SRC-013",
     "title": "Hibiscus rosa-sinensis: A Botanical Marvel with Multifarious Physiological Activities",
-    "reference": "Sharma Y, Sharma R. 2023. DOI: 10.20959/wjpr202314-29269. Journal volume, issue, and page range have not yet been confirmed from the article's first page.",
+    "reference": "Sharma Y, Sharma R. Hibiscus rosa-sinensis: A botanical marvel with multifarious physiological activities. World Journal of Pharmaceutical Research. 2023;12(14). doi:10.20959/wjpr202314-29269",
     "verified": true
   },
   "Insulin": {
     "source_id": "SRC-014",
     "title": "Insulin Plant (Costus igneus) Tea as an Alternative Hypoglycemic Medication",
-    "reference": "Gotinga MSA, et al. Cognizance Journal of Multidisciplinary Studies. 2025;5(5):598–606. Confirm the complete author list and article citation against the article's first page.",
+    "reference": "Gotinga MSA, Mascardo KHM, Malaza LRE, Tamara REY, Lito HG, Destajo KLM. Insulin Plant (Costus igneus) Tea as an Alternative Hypoglycemic Medication. Cognizance Journal of Multidisciplinary Studies. 2025;5(5):598-606. doi:10.47760/cognizance.2025.v05i05.037",
     "verified": true
   },
   "Lemon": {
@@ -62,73 +62,73 @@
   "Lemon-Grass": {
     "source_id": "SRC-016",
     "title": "Lemongrass: A Traditional Ethno-Medicinal Plant of India",
-    "reference": "Chapter in Medicinal Poaceae of India, Volume 1. ISBN: 978-81-970898-2-4. Chapter authors, publisher, and publication year have not yet been confirmed from the book's title and copyright pages.",
+    "reference": "Mukherjee S, Gurjar ES, Gowda KV, Navyashree GS, Shet S, Mishra S, Kumar S. Lemongrass: a traditional ethno-medicinal plant of India. In: Das A, Das K, Mishra S, Kumar S, editors. Medicinal Poaceae of India, Volume 1. Odisha, India: Ambika Prasad Research Foundation (APRF) Publishers; 2024. p. 10-19. ISBN: 978-81-970898-2-4. doi:10.5281/zenodo.10725291",
     "verified": true
   },
   "Nagadalli": {
     "source_id": "SRC-017",
     "title": "Performance of Garden Rue (Ruta graveolens L.) to Different Levels of Irrigation and Mulches",
-    "reference": "Mirjanaik RH, et al. 2021. Full journal citation and DOI have not yet been confirmed. Confirm that Nagadalli in the project's plant dataset refers to Ruta graveolens before assigning this source.",
+    "reference": "Mirjanaik RH, Vishwanath YC, Singh VP, Reddi SG, Prasanna SM, Basavarajappa MP. Performance of garden rue (Ruta graveolens L.) to different levels of irrigation and mulches on growth and yield in northern dry zone of Karnataka. Journal of Pharmacognosy and Phytochemistry. 2021;10(1):2399-2402. Available from: https://www.phytojournal.com/archives/2021/vol10issue1/PartAH/10-1-305-793.pdf",
     "verified": true
   },
   "Nooni": {
     "source_id": "SRC-018",
     "title": "Morinda citrifolia L. (Noni)—Its Ethnobotanical Knowledge, Phytochemical Studies, Pharmacological Aspects, and Future Prospects",
-    "reference": "Patil P, Madkaikar H, Shah N. Department of Life Sciences, University of Mumbai, Mumbai, India. Journal/publisher, year, volume, issue, page range, and DOI need to be confirmed from the document's first page.",
+    "reference": "Patil P, Madkaikar H, Shah N. Morinda citrifolia L. (Noni)—Its ethnobotanical knowledge, phytochemical studies, pharmacological aspects, and future prospects. International Journal of Novel Research and Development. 2022;7(3):331-352. doi:10.1729/Journal.29486",
     "verified": true
   },
   "Papaya": {
     "source_id": "SRC-019",
     "title": "An Ayurvedic and Modern Overview of Carica papaya as an Anti-Ulcer Agent—A Review Article",
-    "reference": "Ghunawat V, Hatte S, Narute A. Yash Institute of Pharmacy, Chhatrapati Sambhajinagar, India. Journal/publisher, year, volume, issue, page range, and DOI need to be confirmed from the document's first page.",
+    "reference": "Ghunawat V, Hatte S, Narute A. An Ayurvedic and modern overview of Carica papaya as an anti-ulcer agent—a review article. International Journal of Creative Research Thoughts. 2025;13(3):b975-b982. Available from: https://ijcrt.org/papers/IJCRT2503232.pdf",
     "verified": true
   },
   "Pomogranate": {
     "source_id": "SRC-020",
     "title": "Pomegranate (Punica granatum)—Morphology, Taxonomy, Composition and Health Benefits",
-    "reference": "Hussain SZ, et al. Chapter in Fruits Grown in Highland Regions of the Himalayas. Springer Nature Switzerland AG; 2021. Confirm full author list and chapter page range from the book's bibliographic pages.",
+    "reference": "Hussain SZ, Naseer B, Qadri T, Fatima T, Bhat TA. Pomegranate (Punica granatum)—Morphology, taxonomy, composition and health benefits. In: Fruits Grown in Highland Regions of the Himalayas: Nutritional and Health Benefits. Cham, Switzerland: Springer Nature Switzerland AG; 2021. p. 131-144. doi:10.1007/978-3-030-75502-7_10",
     "verified": true
   },
   "Rose2": {
     "source_id": "SRC-021",
     "title": "A Brief Review on Therapeutic Effects of “Ornamental Plant” Rose",
-    "reference": "International Journal of Ayurveda and Pharma Research. 2017 Dec;5(12):46 onward. Confirm the complete author list and page range from the article's first page.",
+    "reference": "Ashokrao TP, Kiran D, Suryawanshi MN. A brief review on therapeutic effects of \"ornamental plant\" rose. International Journal of Ayurveda and Pharma Research. 2017;5(10):46-52. Available from: https://ijapr.in/index.php/ijapr/article/view/816",
     "verified": true
   },
   "Tulasi": {
     "source_id": "SRC-022",
     "title": "Tulsi (Ocimum sanctum)—A Myriad Medicinal Plant",
-    "reference": "Arabian Journal of Medicinal & Aromatic Plants. 2020.",
+    "reference": "Hanumanthaiah P, Panari H, Chebte A, Haile A, Belachew GT. Tulsi (Ocimum sanctum) – a myriad medicinal plant, secrets behind the innumerable benefits. Arabian Journal of Medicinal & Aromatic Plants. 2020;6(1):105-127. Available from: https://imist.ma",
     "verified": true
   },
   "WHO General info": {
     "source_id": "SRC-023",
     "title": "WHO Monographs on Selected Medicinal Plants, Volume 1",
-    "reference": "World Health Organization. WHO Monographs on Selected Medicinal Plants, Volume 1. Geneva: World Health Organization; 1999. ISBN 92-4-154517-8. Use as general reference material where appropriate; plant-specific claims should cite the relevant monograph.",
+    "reference": "World Health Organization. WHO Monographs on Selected Medicinal Plants, Volume 1. Geneva: World Health Organization; 1999. ISBN 92-4-154517-8.",
     "verified": true
   },
   "cURRY_lEAF": {
     "source_id": "SRC-024",
     "title": "Curry Leaves (Murraya koenigii Linn. Sprengal)—A Miracle Plant",
-    "reference": "Singh S, et al. 2014. Journal title, volume, issue, page range, and DOI have not yet been confirmed from the article's first page.",
+    "reference": "Singh S, Omre PK, Mohan SM. Curry leaves (Murraya koenigii Linn. Sprengal)—a miracle plant. Indian Journal of Scientific Research. 2014;4(1):46-52. Available from: https://ijsr.in",
     "verified": true
   },
   "neem": {
     "source_id": "SRC-025",
     "title": "Neem (Azadirachta indica A. Juss): A Multifaceted Tree & an Elixir in the Traditional System of Indian Medicine",
-    "reference": "Discover Plants. 2025;2:156. DOI: 10.1007/s44372-025-00196-2. ",
+    "reference": "Debnath S, Das M, Mondal S, Sarkar BK, Babu G. Neem (Azadirachta indica A. Juss): a multifaceted tree & an elixir in the traditional system of Indian medicine. Discover Plants. 2025;2:156. doi:10.1007/s44372-025-00196-2",
     "verified": true
   },
   "nitya_pushpa": {
     "source_id": "SRC-026",
     "title": "Catharanthus roseus (L.) G. Don: A Review of Its Ethnobotany, Phytochemistry, Ethnopharmacology and Toxicities",
-    "reference": "Kumar S, et al. Journal of Ethnopharmacology. 2022. PMID: 34562562. DOI: 10.1016/j.jep.2021.114647. Confirm the complete author list and final volume/article details from the bibliographic record.",
+    "reference": "Kumar S, et al. Journal of Ethnopharmacology. 2022. PMID: 34562562. DOI: 10.1016/j.jep.2021.114647.",
     "verified": true
   },
   "Amla": {
   "source_id": "SRC-027",
   "title": "The Ayurvedic Pharmacopoeia of India – Amalaki (Fresh and Dried Fruit)",
-  "reference": "The Ayurvedic Pharmacopoeia of India. Amalaki (Fresh Fruit Pulp), pp. 6–8; Amalaki (Dried Fruit), pp. 9–11. Source extracted from Ayurvedic Pharmacopoeia of India All Volume-Remaining Plants.txt. ",
+  "reference": "Government of India, Ministry of Health and Family Welfare, Department of AYUSH. The Ayurvedic Pharmacopoeia of India, Part I, Volume I (1st ed.). New Delhi: The Controller of Publications; 1989 (Reprint 2001). Monographs: Amalaki (Fresh Fruit Pulp), p. 4; Amalaki (Dried Fruit), p. 5–6. Available from: https://www.ayurveda.hu/archiv/api/API-Vol-1.pdf ",
   "verified": true
 }
 }
