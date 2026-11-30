@@ -71,12 +71,13 @@ class ChatControllerTest {
     }
 
     @Test
-    void postChatVoice_shouldReturn501BecauseTheServiceHasNoSpeechToText() throws Exception {
+    void postChatVoice_shouldUseTheAudioProviderAndReturnTheTranscript() throws Exception {
         mockMvc.perform(multipart("/chat/voice")
                         .file(new MockMultipartFile(
                                 "audio", "question.wav", "audio/wav", new byte[] {1, 2})))
-                .andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.error.code").value("VOICE_INPUT_UNSUPPORTED"))
-                .andExpect(jsonPath("$.error.message").value(containsString("generate_audio")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transcript").value("Mock transcribed voice question."))
+                .andExpect(jsonPath("$.answer").isNotEmpty())
+                .andExpect(jsonPath("$.session_id").isNotEmpty());
     }
 }

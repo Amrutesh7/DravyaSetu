@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Internal multipart field schema verified against Knowledge OpenAPI on 2026-11-30; audio represents the binary file part.",
+  "properties": {
+    "audio": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio"
+    },
+    "request_id": {
+      "type": "string",
+      "title": "Request Id"
+    },
+    "session_id": {
+      "type": "string",
+      "title": "Session Id"
+    },
+    "input_language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Input Language"
+    },
+    "response_language": {
+      "type": "string",
+      "title": "Response Language",
+      "default": "en"
+    },
+    "plant_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Plant Id"
+    },
+    "conversation_context": {
+      "type": "string",
+      "title": "Conversation Context",
+      "default": "{}"
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "title": "Generate Audio",
+      "default": true
+    }
+  },
+  "type": "object",
+  "required": [
+    "audio",
+    "request_id",
+    "session_id"
+  ],
+  "title": "Body_chat_with_audio_api_v1_chat_audio_post"
+}

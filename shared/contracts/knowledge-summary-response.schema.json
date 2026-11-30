@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SummarizeResponse",
+  "description": "Internal Knowledge service contract, verified against deployed OpenAPI on 2026-11-28.",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "title": "Request Id"
+    },
+    "session_id": {
+      "type": "string",
+      "title": "Session Id"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary"
+    },
+    "summarized_message_count": {
+      "type": "integer",
+      "title": "Summarized Message Count"
+    },
+    "summarized_through_message_id": {
+      "type": "string",
+      "title": "Summarized Through Message Id"
+    },
+    "summary_token_count": {
+      "type": "integer",
+      "title": "Summary Token Count"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+    }
+  },
+  "type": "object",
+  "required": [
+    "request_id",
+    "session_id",
+    "summary",
+    "summarized_message_count",
+    "summarized_through_message_id",
+    "summary_token_count",
+    "warnings"
+  ]
+}

@@ -11,6 +11,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @RestController
 @RequestMapping("/chat")
@@ -37,16 +40,27 @@ public class ChatController {
     }
 
     @PostMapping(value = "/voice", consumes = "multipart/form-data")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
+            content = @Content(mediaType = "multipart/form-data", schema = @Schema(implementation = VoiceChatRequest.class)))
     public ResponseEntity<ChatResponse> askVoice(
             @RequestPart("audio") MultipartFile audio,
-            @RequestPart(value = "plant_id", required = false) String plantId,
-            @RequestPart(value = "language", required = false) String language,
+            @Parameter(hidden = true) @RequestParam(value = "plant_id", required = false) String plantId,
+            @Parameter(hidden = true) @RequestParam(value = "language", required = false) String language,
+            @Parameter(hidden = true) @RequestParam(value = "input_language", required = false) String inputLanguage,
+            @Parameter(hidden = true) @RequestParam(value = "response_language", required = false) String responseLanguage,
+            @Parameter(hidden = true) @RequestParam(value = "session_id", required = false) UUID sessionId,
+            @Parameter(hidden = true) @RequestParam(value = "generate_audio", defaultValue = "true") boolean generateAudio,
+            @AuthenticationPrincipal User user,
             HttpServletRequest httpRequest) {
         VoiceChatRequest request = new VoiceChatRequest();
         request.setAudio(audio);
         request.setPlantId(plantId);
         request.setLanguage(language);
-        return ResponseEntity.ok(chatService.askVoice(request, requestId(httpRequest)));
+        request.setInputLanguage(inputLanguage);
+        request.setResponseLanguage(responseLanguage);
+        request.setSessionId(sessionId);
+        request.setGenerateAudio(generateAudio);
+        return ResponseEntity.ok(chatService.askVoice(request, user, requestId(httpRequest)));
     }
 
     /** Sessions owned by the caller, newest activity first. */

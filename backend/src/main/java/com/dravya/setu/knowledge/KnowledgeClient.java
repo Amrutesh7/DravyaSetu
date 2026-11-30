@@ -3,11 +3,18 @@ package com.dravya.setu.knowledge;
 /**
  * Internal contract with Person 3's knowledge service.
  *
- * <p>The deployed service exposes a single text endpoint ({@code POST /knowledge/chat});
- * there is no speech-to-text route, so voice input is not part of this boundary.
- * Spoken <em>output</em> is requested per chat via {@code generate_audio}.</p>
+ * <p>Text chat and rolling-memory summaries are separate internal calls.
+ * Audio input uses the provider's multipart endpoint; returned audio is decoded by Spring Boot.</p>
  */
 public interface KnowledgeClient {
 
     KnowledgeResponse ask(KnowledgeRequest request);
+
+    default KnowledgeResponse askAudio(KnowledgeAudioRequest request) {
+        throw new KnowledgeServiceException("Knowledge audio chat is not configured");
+    }
+
+    default SummarizeResponse summarize(SummarizeRequest request) {
+        throw new KnowledgeServiceException("Knowledge summarization is not configured");
+    }
 }

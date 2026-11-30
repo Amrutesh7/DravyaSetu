@@ -148,9 +148,10 @@ Plant master/application data is stored by Person 2. Plant knowledge/RAG content
 ## Chat
 - `POST /api/v1/chat` — text question; the backend calls Person 3's deployed
   `POST /knowledge/chat` and returns the answer with sources.
-- `POST /api/v1/chat/voice` — present for clients, but Person 3 exposes no speech-to-text
-  route, so it returns `501 VOICE_INPUT_UNSUPPORTED`. Request spoken output by sending text
-  with `generate_audio: true`.
+- `POST /api/v1/chat/voice` — authenticated multipart voice chat. Original audio is
+  forwarded to Person 3's `/api/v1/chat/audio`; recognized text, answer and sources
+  are returned. `generate_audio` defaults to true: provider base64 audio is decoded
+  into a private B2 file and the frontend receives a signed playback URL.
 - `GET /api/v1/chat/sessions` — caller-owned sessions, newest activity first.
 - `GET /api/v1/chat/sessions/{sessionId}` — one caller-owned session.
 - `GET /api/v1/chat/sessions/{sessionId}/messages` — persisted messages, oldest first, with
@@ -173,15 +174,29 @@ turns. Session/message lists are paginated with `page` (0+) and `size` (1–100)
 Another user's session or messages return `404`. The legacy `conversation_context`
 field is accepted but ignored; stored history is authoritative.
 
-### Conversation memory
-Person 3's deployed service does not keep session state, so the backend owns it: every
-authenticated turn persists `chat_sessions` and `chat_messages`, and the last few messages are
-prepended to the outbound `message` as an explicitly labelled context block. `session_id`
-round-trips to Person 3 but is advisory only.
+Voice turns accept `audio`, optional `session_id`, `plant_id`, `input_language`,
+`response_language`, legacy `language` and `generate_audio`. Omit the session ID
+on the first request. Both voice and text turns share the same history and memory.
+History message objects now include nullable `voice_output` metadata with fresh
+audio URLs when available. Text chat defaults to no audio; setting its JSON
+`generate_audio:true` uses the same audio-decoding path. See [voice API](voice-api.md)
+for exact request/response examples and storage/error behavior.
 
-Tuning: `CHAT_HISTORY_ENABLED` (default `true`), `CHAT_HISTORY_MESSAGE_LIMIT` (default `6`),
-`CHAT_HISTORY_CHAR_LIMIT` (default `2000`). Set `CHAT_HISTORY_ENABLED=false` to answer each
-question independently, or if prepended history degrades retrieval quality.
+### Conversation memory
+Spring Boot persists each successful turn and sends backend-owned structured
+`conversation_context` containing a rolling summary and recent raw messages.
+The current `message` is no longer modified with a prepended prompt block.
+Default summary triggers are 14 unsummarized individual messages (seven complete
+turns) or approximately 2000 estimated tokens, retaining six recent messages and
+requesting a 500-token summary. V27 stores summary text and its coverage cursor
+on the session; original history is never deleted. Summary failure does not fail
+text chat, and concurrent writers cannot overwrite newer memory.
+
+Recent raw context remains bounded by `CHAT_HISTORY_MESSAGE_LIMIT` and
+`CHAT_HISTORY_CHAR_LIMIT`. `CHAT_HISTORY_ENABLED=false` disables all memory;
+`CHAT_SUMMARY_ENABLED=false` stops new compression while retaining saved summaries.
+No frontend change or public summarize endpoint is needed. For exact internal
+schemas, timing, backlog limits and configuration see [rolling chat memory](chat-memory.md).
 
 The request and response bodies are frozen in `docs/api/knowledge-api.md`; the response MUST conform to `shared/contracts/knowledge-response.schema.json`.
 

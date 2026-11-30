@@ -17,8 +17,10 @@ Spring Boot is the application gateway. Web and Mobile do not call the AI Servic
 Identification: client uploads images → backend validates → AI analyzes → backend
 validates the result, archives images/heatmaps in B2 and persists history → client.
 Knowledge: client sends text → backend loads caller-owned context → Knowledge
-service answers → backend persists the turn → client. Voice input is deferred;
-spoken output can be requested through text chat with `generate_audio: true`.
+service answers → backend persists the turn → client. Voice recordings pass unchanged
+through Spring Boot to the Knowledge audio endpoint for transcription and answering.
+Answer audio is decoded by Spring Boot and archived in private B2; clients receive
+signed playback URLs. Text chat can request spoken output with `generate_audio: true`.
 
 ## 2. Plant identity
 `shared/constants/plant-classes.json` is the authoritative shared mapping for supported plant classes.

@@ -101,17 +101,28 @@ app:
     # (for example http://localhost:8002) during offline development.
     base-url: ${KNOWLEDGE_BASE_URL:https://dravyasetu-knowledge-service.onrender.com}
     ask-path: ${KNOWLEDGE_ASK_PATH:/knowledge/chat}
+    summarize-path: ${KNOWLEDGE_SUMMARIZE_PATH:/api/v1/chat/memory/summarize}
+    audio-path: ${KNOWLEDGE_AUDIO_PATH:/api/v1/chat/audio}
     # The deployed instance sleeps when idle, so cold-start requests can take tens of
     # seconds. The read timeout is deliberately generous; the mock client is the default.
     connect-timeout-ms: ${KNOWLEDGE_CONNECT_TIMEOUT_MS:10000}
     read-timeout-ms: ${KNOWLEDGE_READ_TIMEOUT_MS:90000}
 
   chat:
-    # The deployed knowledge service keeps no session memory, so earlier turns are rebuilt
-    # from chat_messages and prepended to the outbound message.
+    # Backend-owned rolling summaries and recent messages are sent as structured context.
     history-enabled: ${CHAT_HISTORY_ENABLED:true}
     history-message-limit: ${CHAT_HISTORY_MESSAGE_LIMIT:6}
     history-char-limit: ${CHAT_HISTORY_CHAR_LIMIT:2000}
+    summary-enabled: ${CHAT_SUMMARY_ENABLED:true}
+    # Individual saved USER/ASSISTANT messages, not user/assistant pairs.
+    summary-trigger-messages: ${CHAT_SUMMARY_TRIGGER_MESSAGES:14}
+    # Approximation: ceil(Unicode code points / 4), not the provider's exact tokenizer.
+    summary-trigger-estimated-tokens: ${CHAT_SUMMARY_TRIGGER_ESTIMATED_TOKENS:2000}
+    summary-max-tokens: ${CHAT_SUMMARY_MAX_TOKENS:500}
+    summary-batch-message-limit: ${CHAT_SUMMARY_BATCH_MESSAGE_LIMIT:64}
+    voice:
+      max-input-bytes: ${CHAT_VOICE_MAX_INPUT_BYTES:10485760}
+      max-output-bytes: ${CHAT_VOICE_MAX_OUTPUT_BYTES:10485760}
 
 
   cors:

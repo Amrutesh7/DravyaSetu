@@ -39,12 +39,12 @@ class ChatConversationMemoryTest {
     @Mock private User user;
 
     @Test
-    void prependsRecentTurnsToTheOutboundKnowledgeMessage() {
+    void sendsRecentTurnsAsStructuredContextWithoutChangingTheQuestion() {
 
         givenOwnedSession();
         when(user.getId()).thenReturn(7L);
 
-        when(messageRepository.findBySessionIdOrderByCreatedAtDesc(eq(SESSION_ID), any(Pageable.class)))
+        when(messageRepository.findBySessionIdAndIdGreaterThanOrderByIdDesc(eq(SESSION_ID), eq(0L), any(Pageable.class)))
                 .thenReturn(List.of(
                         message("ASSISTANT", "Tulasi is used for meditation and traditional medicine."),
                         message("USER", "What are the traditional uses of Tulasi?")));
@@ -57,22 +57,22 @@ class ChatConversationMemoryTest {
 
         service.ask(chatRequest("What about its safety?"), user, "REQ_1");
 
-        String outbound = sent.get().getMessage();
+        String outbound = sent.get().getConversationContext().recentMessages().toString();
 
-        assertTrue(outbound.startsWith("Earlier conversation (context only"), outbound);
-        assertTrue(outbound.contains("user: What are the traditional uses of Tulasi?"), outbound);
-        assertTrue(outbound.contains("assistant: Tulasi is used for meditation and traditional medicine."), outbound);
-        assertTrue(outbound.endsWith("Current question: What about its safety?"), outbound);
+        assertEquals("What about its safety?", sent.get().getMessage());
+        assertTrue(outbound.contains("What are the traditional uses of Tulasi?"), outbound);
+        assertTrue(outbound.contains("Tulasi is used for meditation and traditional medicine."), outbound);
+        assertEquals("user", sent.get().getConversationContext().recentMessages().getFirst().role());
         assertEquals(SESSION_ID, UUID.fromString(sent.get().getSessionId()));
     }
 
     @Test
-    void persistsTheOriginalMessageNotTheAugmentedPrompt() {
+    void persistsTheOriginalMessage() {
 
         givenOwnedSession();
         when(user.getId()).thenReturn(7L);
 
-        when(messageRepository.findBySessionIdOrderByCreatedAtDesc(eq(SESSION_ID), any(Pageable.class)))
+        when(messageRepository.findBySessionIdAndIdGreaterThanOrderByIdDesc(eq(SESSION_ID), eq(0L), any(Pageable.class)))
                 .thenReturn(List.of(message("USER", "Earlier question")));
 
         ChatService service = service(request -> knowledgeResponse(), true, 6, 2000);
@@ -94,7 +94,7 @@ class ChatConversationMemoryTest {
     void leavesTheMessageUnchangedWhenTheSessionHasNoHistory() {
 
         givenOwnedSession();
-        when(messageRepository.findBySessionIdOrderByCreatedAtDesc(eq(SESSION_ID), any(Pageable.class)))
+        when(messageRepository.findBySessionIdAndIdGreaterThanOrderByIdDesc(eq(SESSION_ID), eq(0L), any(Pageable.class)))
                 .thenReturn(List.of());
 
         AtomicReference<KnowledgeRequest> sent = new AtomicReference<>();
@@ -123,7 +123,7 @@ class ChatConversationMemoryTest {
 
         assertEquals("A question", sent.get().getMessage());
         verify(messageRepository, never())
-                .findBySessionIdOrderByCreatedAtDesc(any(), any());
+                .findBySessionIdAndIdGreaterThanOrderByIdDesc(any(), any(), any());
     }
 
     @Test
@@ -131,7 +131,7 @@ class ChatConversationMemoryTest {
 
         givenOwnedSession();
 
-        when(messageRepository.findBySessionIdOrderByCreatedAtDesc(eq(SESSION_ID), any(Pageable.class)))
+        when(messageRepository.findBySessionIdAndIdGreaterThanOrderByIdDesc(eq(SESSION_ID), eq(0L), any(Pageable.class)))
                 .thenReturn(List.of(
                         message("ASSISTANT", "NEWEST " + "n".repeat(300)),
                         message("ASSISTANT", "OLDER " + "o".repeat(300))));
@@ -145,7 +145,7 @@ class ChatConversationMemoryTest {
 
         service.ask(chatRequest("Question"), user, "REQ_5");
 
-        String outbound = sent.get().getMessage();
+        String outbound = sent.get().getConversationContext().recentMessages().toString();
 
         assertTrue(outbound.contains("NEWEST"), outbound);
         assertFalse(outbound.contains("OLDER"), outbound);
@@ -164,7 +164,7 @@ class ChatConversationMemoryTest {
         when(sessionRepository.findByIdAndUserIdForUpdate(SESSION_ID, 7L)).thenReturn(Optional.of(session));
         when(sessionRepository.save(any(ChatSession.class))).thenAnswer(call -> call.getArgument(0));
         when(messageRepository.save(any(ChatMessage.class))).thenAnswer(call -> call.getArgument(0));
-        when(messageRepository.findBySessionIdOrderByCreatedAtDesc(eq(SESSION_ID), any(Pageable.class)))
+        when(messageRepository.findBySessionIdAndIdGreaterThanOrderByIdDesc(eq(SESSION_ID), eq(0L), any(Pageable.class)))
                 .thenReturn(List.of());
 
         ChatRequest request = chatRequest("Namaste");
@@ -200,7 +200,7 @@ class ChatConversationMemoryTest {
 
         assertEquals("First ever question", sent.get().getMessage());
         verify(messageRepository, never())
-                .findBySessionIdOrderByCreatedAtDesc(any(), any());
+                .findBySessionIdAndIdGreaterThanOrderByIdDesc(any(), any(), any());
     }
 
     // ---------------------------------------------------------------- helpers

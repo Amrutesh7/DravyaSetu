@@ -7,12 +7,13 @@ import tools.jackson.databind.annotation.JsonNaming;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Public chat response returned to Web and Mobile clients.
  *
- * <p>It mirrors the knowledge service response so that Person 4 can render the answer,
- * detected language, grounded sources and optional voice metadata without a second call.</p>
+ * <p>Voice base64 is decoded and archived privately. Public voice metadata carries a signed
+ * playback URL alongside the text answer, transcript and sources.</p>
  */
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class ChatResponse {
@@ -24,6 +25,8 @@ public class ChatResponse {
     private String answer;
     private String language;
     private List<KnowledgeSource> sources;
+    @Schema(description = "Decoded audio playback metadata. Null without audio; audio_url is a temporary signed URL.",
+            example = "{\"available\":true,\"audio_url\":\"https://example.invalid/answer.mp3\",\"content_type\":\"audio/mpeg\",\"format\":\"mp3\",\"language\":\"en\"}")
     private Map<String, Object> voiceOutput;
     private List<String> warnings;
 

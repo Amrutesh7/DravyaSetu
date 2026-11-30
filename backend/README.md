@@ -7,6 +7,8 @@ Java 21, Maven, Spring Boot, PostgreSQL and Flyway. The public API base path is
 
 - [Frontend API](../docs/api/backend-api.md) and [authentication flows](../docs/AUTH_API_DOCUMENTATION.md)
 - [AI integration](../docs/api/ai-api.md) and [Knowledge integration](../docs/api/knowledge-api.md)
+- [Rolling chat summaries](../docs/api/chat-memory.md), memory thresholds and provider contracts
+- [Voice input and playable audio](../docs/api/voice-api.md), multipart fields and decoded output
 - [Database schema](../docs/database/schema.md) and [V26 upgrade preflight](../docs/database/preflight-v26.sql)
 - [Render/Neon/Brevo/B2 setup](../docs/DEPLOYMENT_SETUP.md) and [unfinished deployment checks](../docs/DEPLOYMENT_CHECKLIST.md)
 - [Environment template](.env.example) and [shared contracts](../shared/contracts/)
@@ -41,6 +43,16 @@ is `http://localhost:8025`.
   archived and usable image display URLs are unavailable.
 - AI requests retry transient network/502/503/504 failures at most three times.
   Knowledge calls are not retried. Default connect/read timeouts are 10/90 seconds.
+- Chat memory uses stored summaries plus recent messages. Default compression
+  triggers are 14 unsummarized messages or about 2000 estimated tokens; six recent
+  messages are retained and summaries request 500 output tokens. A failed summary
+  preserves existing memory and does not itself fail text chat. V27 adds only
+  session metadata and an index; original messages are preserved.
+- Voice input is forwarded unchanged to the Knowledge audio endpoint. Provider
+  base64 answer audio is decoded and archived in private B2; frontend responses
+  and history provide signed playback URLs. B2 is required for actual audio
+  output, while `generate_audio=false` supports transcription plus text without
+  it. V28 stores optional audio references on assistant messages.
 - Rate limiting is in memory and per instance. Shared enforcement is needed before
   horizontal scaling. Configure `TRUSTED_PROXY_CIDRS` only for actual trusted proxies.
 - Configure exact browser origins through `CORS_ALLOWED_ORIGIN_PATTERNS`. Production
@@ -49,5 +61,6 @@ is `http://localhost:8025`.
   require the ADMIN role. Never expose credentials to clients.
 
 Keep all Flyway migrations: an existing database validates its migration history.
-Apply V26 only after the preflight passes for a populated V25 database. Deployment
+For a populated V25 database, apply V26 only after its preflight passes. V27 adds
+rolling chat memory to existing sessions without clearing history. Deployment
 readiness and live provider checks are tracked in the checklist linked above.

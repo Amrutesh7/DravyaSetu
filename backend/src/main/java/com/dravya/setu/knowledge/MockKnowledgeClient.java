@@ -15,6 +15,35 @@ import java.util.Map;
 public class MockKnowledgeClient implements KnowledgeClient {
 
     @Override
+    public KnowledgeResponse askAudio(KnowledgeAudioRequest request) {
+        KnowledgeResponse response = ask(new KnowledgeRequest(request.requestId(), request.sessionId(),
+                "Mock transcribed voice question.", request.inputLanguage() == null ? "en" : request.inputLanguage(),
+                request.responseLanguage(), request.plantId(), request.generateAudio()));
+        response.setTranscript("Mock transcribed voice question.");
+        return response;
+    }
+
+    @Override
+    public SummarizeResponse summarize(SummarizeRequest request) {
+        StringBuilder text = new StringBuilder();
+        if (request.existingSummary() != null) text.append(request.existingSummary()).append("\n");
+        for (SummarizeRequest.Message message : request.messagesToSummarize()) {
+            text.append(message.role()).append(": ").append(message.content()).append("\n");
+        }
+        // A bounded deterministic fixture, not an LLM-generated semantic summary.
+        String summary = text.toString().strip();
+        int limit = request.summaryMaxTokens() * 3;
+        if (summary.codePointCount(0, summary.length()) > limit) {
+            summary = summary.substring(0, summary.offsetByCodePoints(0, limit));
+        }
+        var messages = request.messagesToSummarize();
+        return new SummarizeResponse(request.requestId(), request.sessionId(), summary,
+                messages.size(), messages.getLast().messageId(),
+                (summary.codePointCount(0, summary.length()) + 3) / 4,
+                List.of("Conversation summary is mocked during local development"));
+    }
+
+    @Override
     public KnowledgeResponse ask(KnowledgeRequest request) {
 
         KnowledgeResponse response =

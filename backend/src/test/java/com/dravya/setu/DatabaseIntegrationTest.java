@@ -55,9 +55,9 @@ class DatabaseIntegrationTest {
 
         assertNotNull(migrationCount);
         assertEquals(
-                26,
+                28,
                 migrationCount,
-                "Expected V1 to V26 Flyway migrations to be applied"
+                "Expected V1 to V28 Flyway migrations to be applied"
         );
     }
 

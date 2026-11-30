@@ -11,7 +11,7 @@ The current mini-project starts with:
 - `identification_images`
 
 Knowledge documents/vector indexes belong to Person 3; this application does not
-create a `knowledge_documents` table. There are twelve application tables after V26.
+create a `knowledge_documents` table. There are twelve application tables after V28.
 
 Tables added by later migrations:
 - `password_reset_tokens`
@@ -158,6 +158,31 @@ rejects inconsistent historical data instead of deleting it or inventing missing
 plants/model versions. Resolve reported records before running the migration.
 
 ## Chat and audit persistence
+
+V28 adds optional answer-audio references to `chat_messages`: `audio_storage_key`,
+`audio_content_type`, `audio_format`, `audio_language` and `audio_size_bytes`.
+The decoded binary stays in B2; base64 and signed URLs are never persisted in the
+database. A check requires either all-null metadata or complete, valid metadata
+on an ASSISTANT message with a positive byte count and matching MIME/format.
+A partial unique index prevents reuse of nonnull audio object keys. Voice input
+is stored as the provider transcript, not as an uploaded-file blob. Message history
+generates fresh signed playback URLs. Existing text history and V27 memory are
+preserved. See `docs/api/voice-api.md`.
+
+V27 adds `conversation_summary`, `summary_through_message_id` (initially zero),
+`summary_message_count`, `summary_token_count` and `summary_updated_at` to
+`chat_sessions`. A check requires a consistent empty or populated summary state.
+`(session_id, id)` is indexed on messages for deterministic incremental coverage.
+Old sessions are initialized with empty memory; message contents are not changed.
+
+Summary updates lock the owner-scoped session in a short transaction, check the
+expected previous cursor, validate the actual covered message count and require
+the final message to be a same-session assistant message. Concurrent losers do not
+overwrite the winner. Provider HTTP calls happen before that transaction.
+The coverage ID is internal metadata rather than a new cross-table FK; the service
+validates it against the session, avoiding a circular session/message delete dependency.
+All original messages and sources remain readable through existing history APIs.
+See `docs/api/chat-memory.md` for thresholds and failure behavior.
 
 A chat turn saves the session, user message, assistant message and source metadata
 in one transaction after the remote call. Existing sessions are locked during the

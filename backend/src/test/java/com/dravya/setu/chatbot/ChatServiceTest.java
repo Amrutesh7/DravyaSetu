@@ -3,7 +3,6 @@ package com.dravya.setu.chatbot;
 import com.dravya.setu.common.LanguageService;
 import com.dravya.setu.common.ClientErrorException;
 import com.dravya.setu.knowledge.MockKnowledgeClient;
-import com.dravya.setu.knowledge.VoiceNotSupportedException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -81,11 +80,15 @@ class ChatServiceTest {
     }
 
     @Test
-    void rejectsUnsupportedAudioAndReportsThatVoiceInputIsNotSupported() {
+    void acceptsAudioThroughTheMockProviderAndRejectsUnsupportedFiles() {
         VoiceChatRequest accepted = new VoiceChatRequest();
         accepted.setAudio(new MockMultipartFile("audio", "question.wav", "audio/wav", new byte[] {1, 2}));
         accepted.setLanguage("en");
-        assertThrows(VoiceNotSupportedException.class, () -> service.askVoice(accepted, "voice-123"));
+        ChatResponse response = service.askVoice(accepted, "voice-123");
+        assertEquals("Mock transcribed voice question.", response.getTranscript());
+        assertEquals("voice-123", response.getRequestId());
+        assertNotNull(response.getSessionId());
+        assertNotNull(response.getAnswer());
 
         VoiceChatRequest rejected = new VoiceChatRequest();
         rejected.setAudio(new MockMultipartFile("audio", "question.txt", "text/plain", new byte[] {1}));

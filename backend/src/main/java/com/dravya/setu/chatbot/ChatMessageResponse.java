@@ -6,6 +6,7 @@ import tools.jackson.databind.annotation.JsonNaming;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One persisted message in a chat session. Roles are lower case ({@code user}/{@code assistant})
@@ -17,5 +18,6 @@ public record ChatMessageResponse(
         String role,
         String content,
         List<KnowledgeSource> sources,
-        OffsetDateTime createdAt) {
+        OffsetDateTime createdAt,
+        Map<String, Object> voiceOutput) {
 }

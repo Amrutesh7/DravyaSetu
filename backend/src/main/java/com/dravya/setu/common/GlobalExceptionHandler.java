@@ -134,7 +134,7 @@ public class GlobalExceptionHandler {
         return buildResponse(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "STORAGE_UNAVAILABLE",
-                "Image storage is temporarily unavailable",
+                "Media storage is temporarily unavailable",
                 request
         );
     }

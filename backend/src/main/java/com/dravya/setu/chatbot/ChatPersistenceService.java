@@ -18,6 +18,12 @@ public class ChatPersistenceService {
     @Transactional
     public void save(UUID sessionId, boolean existing, Long userId, Long plantId, String language,
                      String question, String answer, String sourcesJson) {
+        save(sessionId, existing, userId, plantId, language, question, answer, sourcesJson, null);
+    }
+
+    @Transactional
+    public void save(UUID sessionId, boolean existing, Long userId, Long plantId, String language,
+                     String question, String answer, String sourcesJson, ChatAudioData audio) {
         ChatSession session = existing
                 ? sessions.findByIdAndUserIdForUpdate(sessionId, userId)
                     .orElseThrow(() -> ClientErrorException.notFound("Chat session not found"))
@@ -26,15 +32,16 @@ public class ChatPersistenceService {
         session.setPlantId(plantId); session.setLanguage(language);
         session.setUpdatedAt(OffsetDateTime.now());
         sessions.save(session);
-        saveMessage(sessionId, "USER", question, null);
-        saveMessage(sessionId, "ASSISTANT", answer, sourcesJson);
+        saveMessage(sessionId, "USER", question, null, null);
+        saveMessage(sessionId, "ASSISTANT", answer, sourcesJson, audio);
         messages.flush();
     }
 
-    private void saveMessage(UUID sessionId, String role, String content, String sourcesJson) {
+    private void saveMessage(UUID sessionId, String role, String content, String sourcesJson, ChatAudioData audio) {
         ChatMessage message = new ChatMessage();
         message.setSessionId(sessionId); message.setRole(role);
         message.setContent(content); message.setSourcesJson(sourcesJson);
+        message.setAudio(audio);
         messages.save(message);
     }
 }

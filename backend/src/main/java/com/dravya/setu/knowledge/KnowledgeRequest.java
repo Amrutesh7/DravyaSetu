@@ -23,6 +23,7 @@ public class KnowledgeRequest {
     private String inputLanguage;
     private String responseLanguage;
     private String plantId;
+    private ConversationContext conversationContext = ConversationContext.empty();
     private boolean generateAudio;
 
     public KnowledgeRequest() {
@@ -90,6 +91,15 @@ public class KnowledgeRequest {
 
     public boolean isGenerateAudio() {
         return generateAudio;
+    }
+
+    public ConversationContext getConversationContext() {
+        return conversationContext;
+    }
+
+    public void setConversationContext(ConversationContext conversationContext) {
+        this.conversationContext = conversationContext == null
+                ? ConversationContext.empty() : conversationContext;
     }
 
     public void setRequestId(String requestId) {

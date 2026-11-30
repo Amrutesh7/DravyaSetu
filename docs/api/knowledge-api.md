@@ -8,8 +8,9 @@
 ## Deployed service
 - Base URL: `https://dravyasetu-knowledge-service.onrender.com`
 - OpenAPI document: `/openapi.json`, interactive docs: `/docs`
-- Exposed routes: `GET /health`, `GET /`, `POST /knowledge/chat`
-- There is **no** `/knowledge/chat/voice` route. The service accepts text input only.
+- Exposed routes: `GET /health`, `GET /`, `POST /knowledge/chat` (alias `/api/v1/chat`),
+  `POST /api/v1/chat/audio`, and `POST /api/v1/chat/memory/summarize`.
+- Audio uploads use `/api/v1/chat/audio`; there is no `/knowledge/chat/voice` alias.
 
 The Render instance sleeps when idle, so the first request after a quiet period can take tens
 of seconds. The backend therefore uses a `90s` read timeout by default and a `10s` connect
@@ -29,6 +30,10 @@ The backend also sends `X-Request-Id` so a slow call can be traced even if the r
   "input_language": "en",
   "response_language": "en",
   "plant_id": "PLANT_033",
+  "conversation_context": {
+    "summary": null,
+    "recent_messages": []
+  },
   "generate_audio": false
 }
 ```
@@ -37,12 +42,13 @@ The backend also sends `X-Request-Id` so a slow call can be traced even if the r
 | --- | --- | --- |
 | `request_id` | yes | Trace identifier created by Spring Boot. |
 | `session_id` | yes | Backend-generated UUID identifying the chat session; history is currently owned by Spring Boot. |
-| `message` | yes | 1–4000 characters from the client. The backend may prepend a labelled block of recent turns, because this service keeps no session memory. |
+| `message` | yes | Current question only; the public backend caps it at 4000 characters. |
 | `input_type` | no | Fixed literal `"text"`; the route rejects audio. |
 | `input_language` | no | Defaults to `en`. The backend sends the caller's requested language. |
 | `response_language` | no | Defaults to `en`. |
 | `plant_id` | no | Shared `PLANT_###` identity from `shared/constants/plant-classes.json`. |
 | `generate_audio` | no | `true` asks for `voice_output` metadata. Defaults to `false`. |
+| `conversation_context` | no | Object with `summary` (string/null) and chronological `recent_messages` (role/content objects); supplied by the backend. |
 
 ## Chat response contract
 `HTTP 200`, `Content-Type: application/json`.
@@ -72,18 +78,28 @@ fields are required; `transcript` is `null` for text input and `voice_output` is
 unless `generate_audio` was requested.
 
 ## Conversation memory
-Person 3's deployed service is stateless: it echoes `session_id` but does not use it for
-history, and it ignores an undeclared `conversation_context` field. Person 2 therefore owns
-conversation state. The backend persists every turn and prepends a labelled block of recent
-turns to the outbound `message`. `session_id` remains in the contract so that Person 3 can
-adopt server-side memory later without a wire change.
+Person 3's service consumes structured memory but persistence belongs to Person 2.
+Spring Boot sends `conversation_context.summary` and `recent_messages` separately
+from the current question. It automatically calls the new summary endpoint when
+unsummarized history reaches a configurable message/estimated-token threshold.
+Summaries, their coverage cursor and all original messages remain in PostgreSQL.
+The existing text response shape and public frontend request are unchanged.
+
+See [rolling chat memory](chat-memory.md) for the verified summary request/response,
+V27 storage fields, thresholds, bounded catch-up and concurrency/failure handling.
 
 ## Voice capability
-- Voice **input** (speech-to-text) is not exposed by the deployed service. Spring Boot's
-  `POST /chat/voice` therefore returns `501 VOICE_INPUT_UNSUPPORTED`; clients should send text
-  to `POST /chat` and set `generate_audio: true`.
-- Voice **output** (text-to-speech) is requested per chat through `generate_audio` and returned
-  as `voice_output`.
+- Voice input is accepted by `POST /api/v1/chat/audio` as multipart `audio`,
+  required `request_id` / `session_id`, optional `input_language`, `response_language`,
+  `plant_id`, JSON-string `conversation_context` and `generate_audio` (default true).
+- Spring Boot forwards the recording without transcoding, persists the returned
+  transcript as the user message, and shares rolling memory with text chat.
+- Verified live output contains `audio_base64`, `format` and `language` inside
+  `voice_output`. Spring Boot decodes the audio, archives it privately in B2 and
+  returns a signed playback URL. Text chat can request the same TTS flow.
+- See [voice API](voice-api.md) for frontend examples, limits, V28 persistence and
+  null/unavailable-output handling. The normalized public audio metadata differs
+  from the provider's base64 payload.
 
 ## Error handling
 Knowledge-service failures must be controlled responses, not Python stack traces. The backend

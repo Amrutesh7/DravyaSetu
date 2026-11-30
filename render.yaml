@@ -38,6 +38,18 @@ services:
         value: multipart
       - key: KNOWLEDGE_BASE_URL
         value: https://dravyasetu-knowledge-service.onrender.com
+      - key: KNOWLEDGE_SUMMARIZE_PATH
+        value: /api/v1/chat/memory/summarize
+      - key: KNOWLEDGE_AUDIO_PATH
+        value: /api/v1/chat/audio
+      - key: CHAT_SUMMARY_ENABLED
+        value: "true"
+      - key: CHAT_SUMMARY_TRIGGER_MESSAGES
+        value: "14"
+      - key: CHAT_SUMMARY_TRIGGER_ESTIMATED_TOKENS
+        value: "2000"
+      - key: CHAT_SUMMARY_MAX_TOKENS
+        value: "500"
       - key: CORS_ALLOWED_ORIGIN_PATTERNS
         value: http://localhost:5173,http://localhost:3000
       - key: B2_STORAGE_ENABLED

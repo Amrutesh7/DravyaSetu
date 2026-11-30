@@ -3,36 +3,32 @@ package com.dravya.setu.chatbot;
 import com.dravya.setu.common.ClientErrorException;
 import com.dravya.setu.common.LanguageService;
 import com.dravya.setu.knowledge.KnowledgeClient;
+import com.dravya.setu.knowledge.ConversationContext;
 import com.dravya.setu.knowledge.KnowledgeRequest;
 import com.dravya.setu.knowledge.KnowledgeResponse;
 import com.dravya.setu.knowledge.KnowledgeServiceException;
 import com.dravya.setu.knowledge.KnowledgeSource;
-import com.dravya.setu.knowledge.VoiceNotSupportedException;
+import com.dravya.setu.knowledge.KnowledgeAudioRequest;
+import com.dravya.setu.storage.NoOpStorageService;
 import com.dravya.setu.plants.PlantRepository;
 import com.dravya.setu.users.User;
-import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 @Service
 public class ChatService {
+    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
-    private static final Set<String> SUPPORTED_AUDIO_TYPES =
-            Set.of("audio/mpeg", "audio/wav", "audio/ogg", "audio/webm");
-
-    private static final int MAX_CONTEXT_LINE_CHARS = 400;
     private static final int MAX_HISTORY_PAGE_SIZE = 100;
 
     private final KnowledgeClient knowledgeClient;
@@ -43,19 +39,15 @@ public class ChatService {
     private final ChatPersistenceService persistence;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private final boolean historyEnabled;
-    private final int historyMessageLimit;
-    private final int historyCharLimit;
+    private final ChatMemoryService memory;
+    private final ChatAudioService audioOutput;
 
     @org.springframework.beans.factory.annotation.Autowired
     public ChatService(
             KnowledgeClient knowledgeClient, LanguageService languageService,
             ChatSessionRepository chatSessionRepository, ChatMessageRepository chatMessageRepository,
             PlantRepository plantRepository,
-            @Value("${app.chat.history-enabled:true}") boolean historyEnabled,
-            @Value("${app.chat.history-message-limit:6}") int historyMessageLimit,
-            @Value("${app.chat.history-char-limit:2000}") int historyCharLimit,
-            ChatPersistenceService persistence) {
+            ChatPersistenceService persistence, ChatMemoryService memory, ChatAudioService audioOutput) {
 
         this.knowledgeClient = knowledgeClient;
         this.languageService = languageService;
@@ -63,15 +55,31 @@ public class ChatService {
         this.chatMessageRepository = chatMessageRepository;
         this.plantRepository = plantRepository;
         this.persistence = persistence;
-        this.historyEnabled = historyEnabled;
-        this.historyMessageLimit = historyMessageLimit;
-        this.historyCharLimit = historyCharLimit;
+        this.memory = memory;
+        this.audioOutput = audioOutput;
+    }
+
+    public ChatService(KnowledgeClient client, LanguageService languages, ChatSessionRepository sessions,
+                       ChatMessageRepository messages, PlantRepository plants,
+                       ChatPersistenceService persistence, ChatMemoryService memory) {
+        this(client, languages, sessions, messages, plants, persistence, memory,
+                new ChatAudioService(new NoOpStorageService(), new ChatVoiceProperties(10485760, 10485760)));
     }
 
     ChatService(KnowledgeClient client, LanguageService languages, ChatSessionRepository sessions,
                 ChatMessageRepository messages, PlantRepository plants, boolean enabled, int limit, int chars) {
         this(client, languages, sessions, messages, plants, enabled, limit, chars,
                 new ChatPersistenceService(sessions, messages));
+    }
+
+    ChatService(KnowledgeClient client, LanguageService languages, ChatSessionRepository sessions,
+                ChatMessageRepository messages, PlantRepository plants, boolean enabled, int limit, int chars,
+                ChatPersistenceService persistence) {
+        this(client, languages, sessions, messages, plants, persistence,
+                sessions == null ? null : new ChatMemoryService(client, sessions, messages,
+                        new ChatSummaryPersistenceService(sessions, messages),
+                        new ChatMemoryProperties(enabled, Math.max(2, limit), Math.max(1, chars),
+                                false, Math.max(14, limit + 1), 2000, 500, 64)));
     }
 
     /** Convenience constructor that does not persist state; intended for tests. */
@@ -88,151 +96,117 @@ public class ChatService {
     }
 
     public ChatResponse ask(ChatRequest request, User user, String requestId) {
-        if (requestId == null || requestId.isBlank()) {
-            requestId = UUID.randomUUID().toString();
-        }
-
-        // 1. Validate application request
+        requestId = traceId(requestId);
         if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
             throw new IllegalArgumentException("message is required");
         }
         if (request.getMessage().length() > 4_000) {
             throw new IllegalArgumentException("message must be at most 4000 characters");
         }
-
         String message = request.getMessage().trim();
-        String plantCode = blankToNull(request.getPlantId());
         String language = normaliseLanguage(request.getLanguage());
         languageService.requireSupported(language);
+        ChatContext context = resolveContext(user, request.getSessionId(), request.getPlantId(), requestId, language);
+        KnowledgeRequest outbound = new KnowledgeRequest(requestId, context.sessionId().toString(), message,
+                language, language, context.plantCode(), request.isGenerateAudio());
+        outbound.setConversationContext(context.memory());
+        KnowledgeResponse response = knowledgeClient.ask(outbound);
+        validateKnowledgeResponse(response);
+        return complete(context, user, language, message, response, request.isGenerateAudio());
+    }
 
+    public ChatResponse askVoice(VoiceChatRequest request) {
+        return askVoice(request, null, UUID.randomUUID().toString());
+    }
+
+    public ChatResponse askVoice(VoiceChatRequest request, String requestId) {
+        return askVoice(request, null, requestId);
+    }
+
+    public ChatResponse askVoice(VoiceChatRequest request, User user, String requestId) {
+        requestId = traceId(requestId);
+        if (request == null) throw new IllegalArgumentException("audio is required");
+        audioOutput.validateInput(request.getAudio());
+        String language = normaliseLanguage(blankToNull(request.getResponseLanguage()) == null
+                ? request.getLanguage() : request.getResponseLanguage());
+        languageService.requireSupported(language);
+        String inputLanguage = blankToNull(request.getInputLanguage());
+        if (inputLanguage == null) inputLanguage = blankToNull(request.getLanguage());
+        if ("auto".equalsIgnoreCase(inputLanguage)) inputLanguage = null;
+        if (inputLanguage != null) languageService.requireSupported(inputLanguage);
+        ChatContext context = resolveContext(user, request.getSessionId(), request.getPlantId(), requestId, language);
+        KnowledgeResponse response = knowledgeClient.askAudio(new KnowledgeAudioRequest(request.getAudio(), requestId,
+                context.sessionId().toString(), inputLanguage, language, context.plantCode(), context.memory(), request.isGenerateAudio()));
+        validateKnowledgeResponse(response);
+        if (!requestId.equals(response.getRequestId()) || !context.sessionId().toString().equals(response.getSessionId())
+                || response.getTranscript() == null || response.getTranscript().isBlank() || response.getAnswer().isBlank()) {
+            throw new KnowledgeServiceException("Knowledge returned invalid audio-chat metadata or transcript");
+        }
+        return complete(context, user, language, response.getTranscript(), response, request.isGenerateAudio());
+    }
+
+    private ChatContext resolveContext(User user, UUID requestedSession, String requestedPlant,
+                                       String requestId, String language) {
+        String plantCode = blankToNull(requestedPlant);
         boolean persist = user != null && chatSessionRepository != null;
-
-        // 2. Resolve the application session up front so its id can be sent to Person 3.
-        ChatSession existingSession = null;
+        ChatSession existing = null;
         Long plantDatabaseId = null;
-
         if (persist) {
-            if (request.getSessionId() != null) {
-                existingSession = chatSessionRepository
-                        .findByIdAndUserId(request.getSessionId(), user.getId())
+            if (requestedSession != null) {
+                existing = chatSessionRepository.findByIdAndUserId(requestedSession, user.getId())
                         .orElseThrow(() -> ClientErrorException.notFound("Chat session not found"));
-
-                if (plantCode == null && existingSession.getPlantId() != null) {
-                    plantCode = plantRepository.findById(existingSession.getPlantId())
-                            .map(plant -> plant.getPlantCode())
-                            .orElse(null);
+                if (plantCode == null && existing.getPlantId() != null) {
+                    plantCode = plantRepository.findById(existing.getPlantId()).map(plant -> plant.getPlantCode()).orElse(null);
                 }
             }
+            if (plantCode != null) plantDatabaseId = resolvePlantDatabaseId(plantCode);
+        }
+        UUID sessionId = existing != null ? existing.getId()
+                : requestedSession != null ? requestedSession : UUID.randomUUID();
+        ConversationContext context = existing == null || memory == null
+                ? ConversationContext.empty() : memory.prepare(existing, requestId, language);
+        return new ChatContext(sessionId, existing != null, persist, plantDatabaseId, plantCode, context);
+    }
 
-            if (plantCode != null) {
-                // Resolve before calling Person 3 so an unknown plant does not cost a slow LLM call.
-                plantDatabaseId = resolvePlantDatabaseId(plantCode);
+    private ChatResponse complete(ChatContext context, User user, String language, String question,
+                                  KnowledgeResponse response, boolean generateAudio) {
+        ChatAudioService.Prepared prepared = generateAudio
+                ? audioOutput.prepare(response.getVoiceOutput(), response.getLanguage(), user == null ? null : user.getId(), context.sessionId())
+                : new ChatAudioService.Prepared(null, null);
+        try {
+            ChatResponse result = new ChatResponse(response.getRequestId(), context.sessionId(),
+                    response.getDetectedLanguage(), response.getTranscript(), response.getAnswer(), response.getLanguage(),
+                    sourcesOrEmpty(response), prepared.voiceOutput(), warningsOrEmpty(response));
+            if (context.persist()) {
+                persistence.save(context.sessionId(), context.existing(), user.getId(), context.plantDatabaseId(), language,
+                        question, response.getAnswer(), objectMapper.writeValueAsString(result.getSources()), prepared.audio());
             }
+            return result;
+        } catch (RuntimeException exception) {
+            cleanupFailedAudio(prepared.audio());
+            throw exception;
         }
-
-        UUID sessionId = existingSession != null ? existingSession.getId()
-                : request.getSessionId() != null ? request.getSessionId()
-                : UUID.randomUUID();
-
-        /*
-         * 3. Person 3's deployed service keeps no session state, so earlier turns are rebuilt
-         * here and prepended to the outbound message. Only a session that already exists can
-         * have history; a brand new session cannot.
-         */
-        String knowledgeMessage = existingSession == null
-                ? message
-                : withConversationContext(message, sessionId);
-
-        // 4. Build and send the knowledge request using Person 3's deployed contract.
-        KnowledgeRequest knowledgeRequest = new KnowledgeRequest(
-                requestId,
-                sessionId.toString(),
-                knowledgeMessage,
-                language,
-                language,
-                plantCode,
-                request.isGenerateAudio()
-        );
-
-        KnowledgeResponse knowledgeResponse = knowledgeClient.ask(knowledgeRequest);
-
-        // 5. Validate the knowledge response.
-        validateKnowledgeResponse(knowledgeResponse);
-
-        // 6. Construct the public response.
-        ChatResponse chatResponse = new ChatResponse(
-                knowledgeResponse.getRequestId(),
-                sessionId,
-                knowledgeResponse.getDetectedLanguage(),
-                knowledgeResponse.getTranscript(),
-                knowledgeResponse.getAnswer(),
-                knowledgeResponse.getLanguage(),
-                sourcesOrEmpty(knowledgeResponse),
-                knowledgeResponse.getVoiceOutput(),
-                warningsOrEmpty(knowledgeResponse)
-        );
-
-        if (persist) {
-            // Store the caller's original message, never the context-augmented prompt.
-            persistConversation(existingSession, sessionId, user, plantDatabaseId, language, message, chatResponse);
-        }
-
-        return chatResponse;
     }
 
-    /**
-     * The deployed knowledge service does not use {@code session_id} for memory, and ignores an
-     * unknown {@code conversation_context} field. Earlier turns are therefore folded into the
-     * outbound message, most recent first within a fixed budget.
-     */
-    private String withConversationContext(String message, UUID sessionId) {
-
-        if (!historyEnabled || chatMessageRepository == null
-                || historyMessageLimit <= 0 || historyCharLimit <= 0) {
-            return message;
-        }
-
-        List<ChatMessage> recent = new ArrayList<>(
-                chatMessageRepository.findBySessionIdOrderByCreatedAtDesc(
-                        sessionId, PageRequest.of(0, historyMessageLimit)));
-
-        if (recent.isEmpty()) {
-            return message;
-        }
-
-        Collections.reverse(recent);
-
-        Deque<String> lines = new ArrayDeque<>();
-        int budget = historyCharLimit;
-
-        for (int index = recent.size() - 1; index >= 0; index--) {
-            ChatMessage item = recent.get(index);
-            String line = roleLabel(item.getRole()) + ": " + compact(item.getContent());
-
-            if (line.length() > budget) {
-                break;
+    private void cleanupFailedAudio(ChatAudioData audio) {
+        if (audio == null) return;
+        try {
+            // A connection failure at commit can leave the transaction outcome uncertain.
+            // Do not delete audio already referenced by a committed message.
+            if (chatMessageRepository == null || !chatMessageRepository.existsByAudioStorageKey(audio.storageKey())) {
+                audioOutput.cleanup(audio);
             }
-
-            lines.addFirst(line);
-            budget -= line.length() + 1;
+        } catch (DataAccessException exception) {
+            log.warn("Chat audio cleanup deferred because commit status could not be checked");
         }
-
-        if (lines.isEmpty()) {
-            return message;
-        }
-
-        return "Earlier conversation (context only, not part of the current question):\n"
-                + String.join("\n", lines)
-                + "\n\nCurrent question: " + message;
     }
 
-    private void persistConversation(ChatSession existingSession, UUID sessionId, User user,
-            Long plantDatabaseId, String language, String message, ChatResponse response) {
-        String sourcesJson = objectMapper.writeValueAsString(response.getSources());
-        persistence.save(sessionId, existingSession != null, user.getId(), plantDatabaseId,
-                language, message, response.getAnswer(), sourcesJson);
-        response.setSessionId(sessionId);
+    private static String traceId(String requestId) {
+        return requestId == null || requestId.isBlank() ? UUID.randomUUID().toString() : requestId;
     }
+
+    private record ChatContext(UUID sessionId, boolean existing, boolean persist, Long plantDatabaseId,
+                               String plantCode, ConversationContext memory) { }
 
     // ---------------------------------------------------------------- chat history
 
@@ -284,7 +258,8 @@ public class ChatService {
                 roleLabel(message.getRole()),
                 message.getContent(),
                 parseSources(message.getSourcesJson()),
-                message.getCreatedAt());
+                message.getCreatedAt(),
+                audioOutput.historyOutput(message));
     }
 
     private String resolvePlantCode(Long plantDatabaseId, Map<Long, String> cache) {
@@ -326,33 +301,6 @@ public class ChatService {
         if (chatSessionRepository == null || chatMessageRepository == null) {
             throw ClientErrorException.notFound("Chat history is not available");
         }
-    }
-
-    /**
-     * Voice <em>input</em> is not available: the deployed knowledge service only exposes
-     * {@code POST /knowledge/chat} with {@code input_type="text"}.
-     * Callers should send text and set {@code generate_audio=true} for a spoken answer.
-     */
-    public ChatResponse askVoice(VoiceChatRequest request) {
-        return askVoice(request, UUID.randomUUID().toString());
-    }
-
-    public ChatResponse askVoice(VoiceChatRequest request, String requestId) {
-        if (request == null || request.getAudio() == null || request.getAudio().isEmpty()) {
-            throw new IllegalArgumentException("audio is required");
-        }
-        String contentType = request.getAudio().getContentType();
-        if (contentType == null || !SUPPORTED_AUDIO_TYPES.contains(contentType.toLowerCase())) {
-            throw new IllegalArgumentException("audio must be MP3, WAV, OGG, or WebM");
-        }
-
-        String language = normaliseLanguage(request.getLanguage());
-        languageService.requireSupported(language);
-
-        throw new VoiceNotSupportedException(
-                "Voice input is not supported by the knowledge service; "
-                        + "send text to POST /chat with generate_audio=true for a spoken answer"
-        );
     }
 
     private void validateKnowledgeResponse(KnowledgeResponse response) {
@@ -404,16 +352,6 @@ public class ChatService {
 
     private static String roleLabel(String role) {
         return "ASSISTANT".equalsIgnoreCase(role) ? "assistant" : "user";
-    }
-
-    private static String compact(String content) {
-        if (content == null) {
-            return "";
-        }
-        String flattened = content.replaceAll("\\s+", " ").strip();
-        return flattened.length() <= MAX_CONTEXT_LINE_CHARS
-                ? flattened
-                : flattened.substring(0, MAX_CONTEXT_LINE_CHARS) + "…";
     }
 
     private static String blankToNull(String value) {
