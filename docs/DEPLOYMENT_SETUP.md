@@ -147,12 +147,12 @@ deferred; do not build fake speech processing into the backend.
    `RENDER_EXTERNAL_URL` is also allowed as an exact CORS origin for Swagger's
    requests through the TLS-terminating proxy; no additional environment setting
    is needed. Custom backend domains must be listed in the CORS setting too.
-6. The blueprint permits `https://dravya-setu.vercel.app`, `http://localhost:5173`
+6. The blueprint permits `https://dravyasetu.vercel.app`, `http://localhost:5173`
    and `http://localhost:3000`. For an existing service, open Render → Environment
    and update `CORS_ALLOWED_ORIGIN_PATTERNS` to this complete comma-separated value:
 
    ```ini
-   CORS_ALLOWED_ORIGIN_PATTERNS=https://dravya-setu.vercel.app,http://localhost:5173,http://localhost:3000
+   CORS_ALLOWED_ORIGIN_PATTERNS=https://dravyasetu.vercel.app,http://localhost:5173,http://localhost:3000
    ```
 
    Select **Save and deploy** to apply the variable to the existing build. The

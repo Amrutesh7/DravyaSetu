@@ -10,4 +10,4 @@ spring:
 
 app:
   cors:
-    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:https://dravya-setu.vercel.app,http://localhost:5173,http://localhost:3000}
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:https://dravyasetu.vercel.app,http://localhost:5173,http://localhost:3000}
