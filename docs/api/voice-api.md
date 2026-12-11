@@ -16,8 +16,8 @@ Request body: `multipart/form-data`; browser clients must let FormData set its b
 | `audio` | yes | One nonempty binary audio file; default maximum 10 MiB |
 | `session_id` | no | Existing caller-owned UUID. Omit or leave empty for a new conversation; use the returned UUID for later voice or text turns. |
 | `plant_id` | no | Shared `PLANT_###` code; a continuing session inherits its plant when omitted |
-| `input_language` | no | `en`, `hi`, `kn`, `ta`; omit or send `auto` for provider language detection |
-| `response_language` | no | Answer language: `en`, `hi`, `kn`, `ta`; defaults to `en` |
+| `input_language` | no | `en`, `hi`, `kn`, `ta`, `te`; omit or send `auto` for provider language detection |
+| `response_language` | no | Answer language: `en`, `hi`, `kn`, `ta`, `te`; defaults to `en` |
 | `language` | no | Legacy alias used for input/response language when their explicit fields are omitted |
 | `generate_audio` | no | Boolean form text; defaults to `true`. Send `false` for transcription + a text answer without spoken output. |
 
@@ -45,6 +45,11 @@ Frontend `conversation_context` is not trusted; stored rolling summaries and rec
 messages are used automatically for both voice and text turns.
 Voice requests are not idempotent. Disable duplicate submissions and, after an
 uncertain timeout, check session history before retrying the same recording.
+
+Telugu uses `te`: send `input_language=te` and `response_language=te` for Telugu
+voice chat, or omit the input language for automatic detection. Text chat uses
+JSON `language: "te"`. Populate the frontend language selector from
+`GET /api/v1/languages`; the list now includes `{"code":"te","name":"Telugu"}`.
 
 ## Frontend response
 

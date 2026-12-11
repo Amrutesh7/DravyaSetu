@@ -12,8 +12,9 @@ public class LanguageService {
             Map.of("code", "en", "name", "English"),
             Map.of("code", "hi", "name", "Hindi"),
             Map.of("code", "kn", "name", "Kannada"),
-            Map.of("code", "ta", "name", "Tamil"));
-    private static final Set<String> SUPPORTED_CODES = Set.of("en", "hi", "kn", "ta");
+            Map.of("code", "ta", "name", "Tamil"),
+            Map.of("code", "te", "name", "Telugu"));
+    private static final Set<String> SUPPORTED_CODES = Set.of("en", "hi", "kn", "ta", "te");
 
     public List<Map<String, String>> supportedLanguages() {
         return SUPPORTED_LANGUAGES;

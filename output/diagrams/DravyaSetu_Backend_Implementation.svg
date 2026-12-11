@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+<title id="title">DravyaSetu Spring Boot backend implementation</title>
+<desc id="desc">Backend implementation uses Java 21 and Spring Boot. Frontend requests pass through Spring Security, REST controllers and DTO validation, business services, and Spring Data JPA repositories. Services implement OTP registration, password reset, plant search, identification idempotency, conversation memory and audio decoding. Backend clients integrate external AI and Knowledge services and Brevo email. Neon PostgreSQL stores relational history with Flyway migrations. Backblaze B2 stores private images, heatmaps and output audio. Spring Boot returns JSON responses and signed media URLs. Docker, Render, Swagger, Actuator, JUnit and Testcontainers support deployment and verification.</desc>
+<metadata>Source: Amrutesh7/DravyaSetu, feature/person2-backend; backend/pom.xml and backend/src/main/java/com/dravya/setu. This slide describes implementation responsibilities, not runtime availability.</metadata>
+<rect width="1920" height="1080" fill="#F8FAF6"/>
+<text x="60" y="88.74" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="57" font-weight="700" text-anchor="start">Spring Boot backend implementation</text>
+<text x="62" y="138.96" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="400" text-anchor="start">DravyaSetu public API built with Java 21, Spring Boot 4.1.1 and a layered architecture</text>
+<rect x="260" y="223" width="1395" height="550" rx="14" fill="#EAF3E9"/>
+<text x="287" y="264.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" text-anchor="start">SPRING BOOT APPLICATION</text>
+<text x="1628" y="267.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="end">/api/v1</text>
+<polyline points="240,501 290,501" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="290,501 279.0,507.0 279.0,495.0" fill="#657B70"/>
+<polyline points="570,501 605,501" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="605,501 594.0,507.0 594.0,495.0" fill="#657B70"/>
+<polygon points="570,501 581.0,495.0 581.0,507.0" fill="#657B70"/>
+<polyline points="895,501 930,501" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="930,501 919.0,507.0 919.0,495.0" fill="#657B70"/>
+<polygon points="895,501 906.0,495.0 906.0,507.0" fill="#657B70"/>
+<polyline points="1250,501 1285,501" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1285,501 1274.0,507.0 1274.0,495.0" fill="#657B70"/>
+<polygon points="1250,501 1261.0,495.0 1261.0,507.0" fill="#657B70"/>
+<polyline points="1620,501 1695,501" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1695,501 1684.0,507.0 1684.0,495.0" fill="#657B70"/>
+<polyline points="1090,714 1090,800 1090,835" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1090,835 1084.0,824.0 1096.0,824.0" fill="#657B70"/>
+<polygon points="1090,714 1096.0,725.0 1084.0,725.0" fill="#657B70"/>
+<polyline points="1090,800 592,800 592,835" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="592,835 586.0,824.0 598.0,824.0" fill="#657B70"/>
+<polygon points="1090,800 1079.0,806.0 1079.0,794.0" fill="#657B70"/>
+<polyline points="1452,714 1452,835" fill="none" stroke="#657B70" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1452,835 1446.0,824.0 1458.0,824.0" fill="#657B70"/>
+<polygon points="1452,714 1458.0,725.0 1446.0,725.0" fill="#657B70"/>
+<rect x="50" y="398" width="190" height="208" rx="12" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<text x="69" y="447.96" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">Frontend</text>
+<text x="69" y="492.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">React / Flutter</text>
+<text x="69" y="525.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">HTTPS API</text>
+<text x="69" y="558.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">JSON / files</text>
+<rect x="1695" y="398" width="175" height="208" rx="12" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<text x="1713" y="447.96" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">Response</text>
+<text x="1713" y="492.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">JSON DTOs</text>
+<text x="1713" y="525.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Signed URLs</text>
+<text x="1713" y="558.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Error codes</text>
+<rect x="290" y="303" width="280" height="411" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<circle cx="322" cy="338" r="17" fill="#173D30"/>
+<text x="322" y="343.04" fill="#FFFFFF" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<text x="352" y="343.96" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">Security</text>
+<text x="312" y="391.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Spring Security</text>
+<polyline points="312,418 548,418" fill="none" stroke="#CFDBD1" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="312" y="466.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">JWT + role checks</text>
+<text x="312" y="509.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">BCrypt hashing</text>
+<text x="312" y="552.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">CORS + rate limits</text>
+<text x="312" y="595.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Request tracing</text>
+<rect x="605" y="303" width="290" height="411" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<circle cx="637" cy="338" r="17" fill="#173D30"/>
+<text x="637" y="343.04" fill="#FFFFFF" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle">2</text>
+<text x="667" y="343.96" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">Controllers</text>
+<text x="627" y="391.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Spring MVC</text>
+<polyline points="627,418 873,418" fill="none" stroke="#CFDBD1" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="627" y="466.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">/auth, /plants</text>
+<text x="627" y="509.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">/identifications</text>
+<text x="627" y="552.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">/chat, /chat/voice</text>
+<text x="627" y="595.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Validated DTOs</text>
+<rect x="930" y="303" width="320" height="411" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<circle cx="962" cy="338" r="17" fill="#173D30"/>
+<text x="962" y="343.04" fill="#FFFFFF" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle">3</text>
+<text x="992" y="343.96" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">Services</text>
+<text x="952" y="391.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Business logic</text>
+<polyline points="952,418 1228,418" fill="none" stroke="#CFDBD1" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="952" y="466.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">OTP + password reset</text>
+<text x="952" y="509.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Fuzzy plant search</text>
+<text x="952" y="552.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Idempotent identification</text>
+<text x="952" y="595.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Chat + rolling summaries</text>
+<text x="952" y="638.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Base64 audio decoding</text>
+<rect x="1285" y="303" width="335" height="411" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<circle cx="1317" cy="338" r="17" fill="#173D30"/>
+<text x="1317" y="343.04" fill="#FFFFFF" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<text x="1347" y="343.96" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start">Repositories</text>
+<text x="1307" y="391.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Spring Data JPA</text>
+<polyline points="1307,418 1598,418" fill="none" stroke="#CFDBD1" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="1307" y="466.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Hibernate mapping</text>
+<text x="1307" y="509.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Transactional writes</text>
+<text x="1307" y="552.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">History + ownership</text>
+<text x="1307" y="595.68" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="400" text-anchor="start">Entity relationships</text>
+<text x="287" y="755.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Uniform API contracts and structured errors through GlobalExceptionHandler</text>
+<rect x="290" y="835" width="605" height="155" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<text x="312" y="875.32" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="26" font-weight="700" text-anchor="start">AI / Knowledge clients + Brevo email</text>
+<text x="312" y="915.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Forward images, text and original voice audio</text>
+<text x="312" y="945.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Fetch summaries and send verification/reset emails</text>
+<text x="312" y="975.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Validate upstream responses and handle timeouts</text>
+<rect x="930" y="835" width="320" height="155" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<text x="952" y="874.5" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start">Private Backblaze B2</text>
+<text x="952" y="915.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Images, heatmaps, audio</text>
+<text x="952" y="945.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Private S3-compatible API</text>
+<text x="952" y="975.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Presigned playback URLs</text>
+<rect x="1285" y="835" width="335" height="155" rx="10" fill="#FFFFFF" stroke="#CFDBD1" stroke-width="1.5"/>
+<text x="1307" y="875.32" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="26" font-weight="700" text-anchor="start">Neon PostgreSQL</text>
+<text x="1307" y="915.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Accounts + app history</text>
+<text x="1307" y="945.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Messages + summaries</text>
+<text x="1307" y="975.04" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start">Flyway schema migrations</text>
+<text x="60" y="1017.58" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">BUILD &amp; HOSTING</text>
+<text x="60" y="1053.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Maven / Docker / Render</text>
+<text x="640" y="1017.58" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">API DOCUMENTATION &amp; HEALTH</text>
+<text x="640" y="1053.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">Swagger / OpenAPI / Actuator</text>
+<text x="1290" y="1017.58" fill="#173D30" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">VERIFICATION</text>
+<text x="1290" y="1053.86" fill="#52675E" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start">JUnit / Mockito / Testcontainers</text>
+</svg>

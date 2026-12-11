@@ -50,6 +50,11 @@ The backend also sends `X-Request-Id` so a slow call can be traced even if the r
 | `generate_audio` | no | `true` asks for `voice_output` metadata. Defaults to `false`. |
 | `conversation_context` | no | Object with `summary` (string/null) and chronological `recent_messages` (role/content objects); supplied by the backend. |
 
+Spring Boot accepts `en`, `hi`, `kn`, `ta` and `te` (Telugu). The public text
+request's `language` becomes both internal language fields; voice requests can
+select input and response languages independently. The deployed Knowledge text
+endpoint returned HTTP 200 with a Telugu answer for `te` on 2026-12-11.
+
 ## Chat response contract
 `HTTP 200`, `Content-Type: application/json`.
 

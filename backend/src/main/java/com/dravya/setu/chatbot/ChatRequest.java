@@ -2,6 +2,7 @@ package com.dravya.setu.chatbot;
 
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,8 @@ public class ChatRequest {
 
     private String plantId;
     private String message;
+    @Schema(description = "Requested input and answer language; defaults to English.",
+            allowableValues = {"en", "hi", "kn", "ta", "te"}, defaultValue = "en")
     private String language;
     /**
      * Accepted for backwards compatibility with clients built against the earlier contract.

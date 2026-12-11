@@ -111,6 +111,76 @@ class ChatVoiceWorkflowIntegrationTest {
         assertArrayEquals(file().getBytes(),sent.getValue().audio().getBytes());
     }
 
+    @Test void teluguIsAdvertisedForwardedAndPreservedAcrossTextVoiceAndHistory() throws Exception {
+        mvc.perform(get("/languages"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.languages[?(@.code == 'te')].name")
+                        .value(org.hamcrest.Matchers.contains("Telugu")));
+
+        String question="తులసి గురించి చెప్పండి.";
+        String answer="ఇది పరీక్ష సమాధానం.";
+        doAnswer(call->{
+            KnowledgeRequest request=call.getArgument(0);
+            KnowledgeResponse response=response(new KnowledgeAudioRequest(null,request.getRequestId(),
+                    request.getSessionId(),request.getInputLanguage(),request.getResponseLanguage(),
+                    request.getPlantId(),request.getConversationContext(),request.isGenerateAudio()));
+            response.setTranscript(null);
+            response.setAnswer(answer);
+            return response;
+        }).when(knowledge).ask(any());
+        doAnswer(call->{
+            KnowledgeResponse response=response(call.getArgument(0));
+            response.setTranscript(question);
+            response.setAnswer(answer);
+            return response;
+        }).when(knowledge).askAudio(any());
+
+        User user=user();
+        String authorization="Bearer "+jwt.generateToken(user);
+        var first=mvc.perform(post("/chat").header("Authorization",authorization)
+                        .contentType("application/json")
+                        .content(mapper.writeValueAsBytes(Map.of("message",question,"language","te",
+                                "plant_id","PLANT_033","generate_audio",false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.language").value("te"))
+                .andExpect(jsonPath("$.detected_language").value("te")).andReturn();
+        var firstBody=mapper.readTree(first.getResponse().getContentAsByteArray());
+        assertEquals(answer,firstBody.get("answer").asString());
+        UUID session=UUID.fromString(firstBody.get("session_id").asString());
+        var textRequest=ArgumentCaptor.forClass(KnowledgeRequest.class);
+        verify(knowledge).ask(textRequest.capture());
+        assertEquals(question,textRequest.getValue().getMessage());
+        assertEquals("te",textRequest.getValue().getInputLanguage());
+        assertEquals("te",textRequest.getValue().getResponseLanguage());
+
+        var spoken=mvc.perform(multipart("/chat/voice").file(file())
+                        .param("session_id",session.toString()).param("input_language","te")
+                        .param("response_language","te").header("Authorization",authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.session_id").value(session.toString()))
+                .andExpect(jsonPath("$.language").value("te"))
+                .andExpect(jsonPath("$.voice_output.language").value("te")).andReturn();
+        assertEquals(question,mapper.readTree(spoken.getResponse().getContentAsByteArray())
+                .get("transcript").asString());
+        var voiceRequest=ArgumentCaptor.forClass(KnowledgeAudioRequest.class);
+        verify(knowledge).askAudio(voiceRequest.capture());
+        assertEquals("te",voiceRequest.getValue().inputLanguage());
+        assertEquals("te",voiceRequest.getValue().responseLanguage());
+        assertArrayEquals(file().getBytes(),voiceRequest.getValue().audio().getBytes());
+
+        assertEquals("te",sessions.findById(session).orElseThrow().getLanguage());
+        var history=chat.getSessionMessages(session,user,0,50).getContent();
+        assertEquals(4,history.size());
+        assertEquals(question,history.getFirst().content());
+        assertEquals(answer,history.getLast().content());
+        assertEquals("te",history.getLast().voiceOutput().get("language"));
+        assertEquals("te",jdbc.queryForObject("select audio_language from chat_messages where id=?",
+                String.class,history.getLast().id()));
+        mvc.perform(get("/chat/sessions/{sessionId}/messages",session).header("Authorization",authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[3].voice_output.language").value("te"));
+    }
+
     @Test void missingAuthenticationAndForeignSessionsNeverReachTheProvider() throws Exception {
         mvc.perform(multipart("/chat/voice").file(file())).andExpect(status().isUnauthorized());
         verifyNoInteractions(knowledge);

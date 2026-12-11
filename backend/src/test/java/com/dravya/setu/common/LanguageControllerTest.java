@@ -16,7 +16,7 @@ class LanguageControllerTest {
         @SuppressWarnings("unchecked")
         List<Map<String, String>> languages = (List<Map<String, String>>) body.get("languages");
 
-        assertEquals(Set.of("en", "hi", "kn", "ta"),
+        assertEquals(Set.of("en", "hi", "kn", "ta", "te"),
                 languages.stream().map(language -> language.get("code")).collect(java.util.stream.Collectors.toSet()));
         assertEquals(languages.size(), languages.stream().map(language -> language.get("code")).distinct().count());
         assertTrue(languages.stream().allMatch(language -> !language.get("name").isBlank()));

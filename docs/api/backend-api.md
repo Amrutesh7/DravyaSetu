@@ -203,6 +203,26 @@ The request and response bodies are frozen in `docs/api/knowledge-api.md`; the r
 ## Languages
 `GET /api/v1/languages` returns the languages defined in `shared/constants/supported-languages.json`.
 
+Supported codes are `en` (English), `hi` (Hindi), `kn` (Kannada), `ta` (Tamil)
+and `te` (Telugu). Frontends should populate the language selector from this
+public endpoint so additions appear without a hard-coded four-language list.
+This selects chat/voice language; it does not translate the frontend's own UI labels.
+
+For Telugu text chat, send `POST /api/v1/chat` with:
+
+```json
+{
+  "message": "తులసి శాస్త్రీయ నామం ఏమిటి?",
+  "plant_id": "PLANT_033",
+  "language": "te",
+  "generate_audio": false
+}
+```
+
+Reuse the returned `session_id` on follow-ups. For voice, send multipart
+`input_language=te` and `response_language=te` to `/api/v1/chat/voice`.
+English remains the default when the response language is omitted.
+
 ## Errors
 Public errors MUST use `shared/contracts/error.schema.json`. Public error vocabulary is maintained in `shared/constants/error-codes.json`.
 

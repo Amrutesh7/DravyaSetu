@@ -147,10 +147,19 @@ deferred; do not build fake speech processing into the backend.
    `RENDER_EXTERNAL_URL` is also allowed as an exact CORS origin for Swagger's
    requests through the TLS-terminating proxy; no additional environment setting
    is needed. Custom backend domains must be listed in the CORS setting too.
-6. The blueprint currently permits exactly `http://localhost:5173` and
-   `http://localhost:3000`. Confirm the teammate's actual ports; add the eventual
-   React/Flutter Web HTTPS origin to `CORS_ALLOWED_ORIGIN_PATTERNS`, with no path
-   and no wildcard. Native Flutter has no browser CORS enforcement.
+6. The blueprint permits `https://dravya-setu.vercel.app`, `http://localhost:5173`
+   and `http://localhost:3000`. For an existing service, open Render → Environment
+   and update `CORS_ALLOWED_ORIGIN_PATTERNS` to this complete comma-separated value:
+
+   ```ini
+   CORS_ALLOWED_ORIGIN_PATTERNS=https://dravya-setu.vercel.app,http://localhost:5173,http://localhost:3000
+   ```
+
+   Select **Save and deploy** to apply the variable to the existing build. The
+   environment value overrides the YAML defaults, so updating the repository
+   alone does not fix an existing localhost-only override. Origin values have no
+   trailing slash or path; add future frontend origins explicitly. Native Flutter
+   has no browser CORS enforcement.
 7. Keep automatic trust of forwarding headers disabled. Determine the real Render
    proxy peer addresses before setting `TRUSTED_PROXY_CIDRS`; don't trust
    `0.0.0.0/0`. Until then the limiter conservatively groups by socket peer, so

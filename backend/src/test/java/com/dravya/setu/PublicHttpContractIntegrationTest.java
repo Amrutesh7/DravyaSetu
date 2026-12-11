@@ -59,10 +59,14 @@ class PublicHttpContractIntegrationTest {
                 "ayurvedic_regional_names", "scientific_name"), fields(schemas.path("PlantResponse").path("properties")));
         assertTrue(fields(schemas.path("ChatRequest").path("properties")).containsAll(
                 Set.of("plant_id", "session_id", "generate_audio")));
+        assertTrue(schemas.path("ChatRequest").path("properties").path("language").path("enum")
+                .toString().contains("\"te\""));
         var voice = schemas.path("VoiceChatRequest").path("properties");
         assertTrue(fields(voice).containsAll(Set.of("audio", "plant_id", "session_id", "input_language", "response_language", "generate_audio")));
         assertEquals("binary", voice.path("audio").path("format").asString());
         assertEquals(true, voice.path("generate_audio").path("default").asBoolean());
+        assertTrue(voice.path("input_language").path("enum").toString().contains("\"te\""));
+        assertTrue(voice.path("response_language").path("enum").toString().contains("\"te\""));
         var operation = mapper.readTree(response.body()).path("paths").path("/chat/voice").path("post");
         assertFalse(operation.path("requestBody").path("content").path("multipart/form-data").isMissingNode());
         assertEquals(Set.of("reset_token", "password", "confirm_password"),

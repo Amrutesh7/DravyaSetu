@@ -11,8 +11,14 @@ public class VoiceChatRequest {
     @Schema(type = "string", format = "binary", requiredMode = Schema.RequiredMode.REQUIRED)
     private MultipartFile audio;
     private String plantId;
+    @Schema(description = "Legacy language alias used when explicit input/response languages are omitted.",
+            allowableValues = {"en", "hi", "kn", "ta", "te"})
     private String language;
+    @Schema(description = "Recording language; omit or use auto for language detection.",
+            allowableValues = {"en", "hi", "kn", "ta", "te", "auto"})
     private String inputLanguage;
+    @Schema(description = "Requested answer language; defaults to English.",
+            allowableValues = {"en", "hi", "kn", "ta", "te"}, defaultValue = "en")
     private String responseLanguage;
     private UUID sessionId;
     @Schema(defaultValue = "true")
