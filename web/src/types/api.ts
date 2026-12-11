@@ -1,0 +1,11 @@
+export type User = { id: number; email: string; role: 'USER'|'ADMIN'; email_verified: boolean; created_at: string }
+export type Plant = { plant_id: string; plant_identifier: string; common_name: string; ayurvedic_regional_names: string[]; scientific_name: string }
+export type Source = { source_id: string; title: string; reference: string }
+export type VoiceOutput = { available: boolean; audio_url?: string|null; content_type?: string; format?: string; language?: string } | null
+export type ChatResponse = { request_id: string; session_id: string; detected_language?: string|null; transcript?: string|null; answer: string; language: string; sources: Source[]; voice_output: VoiceOutput; warnings: string[] }
+export type ImageResult = { sequence_number: number; plant_part?: string|null; image_url?: string|null; image_reference?: string|null; heatmap_urls: string[] }
+export type Identification = { id?: number; request_id: string; status: 'KNOWN'|'UNKNOWN'; plant_id: string|null; confidence: number|null; model_version?: string|null; warnings?: string[]; alternatives?: {plant_id:string;common_name:string;scientific_name:string;confidence:number}[]; similar_species?: {plant_id:string;name:string;similarity:number}[]; explanation?: {method?:string;heatmap_url?:string|null}; multi_image?: {used:boolean;image_count:number}; images: ImageResult[]; created_at?: string }
+export type Page<T> = { content:T[]; number:number; size:number; totalElements:number; totalPages:number; first:boolean; last:boolean; empty:boolean }
+export type Language = { code: string; name: string }
+export type ChatSession = { session_id:string; plant_id:string|null; language:string; created_at:string; updated_at:string }
+export type ChatMessage = { id:number; role:'user'|'assistant'; content:string; sources:Source[]; created_at:string; voice_output:VoiceOutput }
