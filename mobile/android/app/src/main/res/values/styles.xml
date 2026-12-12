@@ -1,0 +1,5 @@
+<resources>
+    <color name="launch_background">#FBFBF6</color>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar"><item name="android:windowBackground">#FBFBF6</item></style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar"><item name="android:windowBackground">?android:colorBackground</item></style>
+</resources>

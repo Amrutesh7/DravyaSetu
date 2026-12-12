@@ -1,0 +1,40 @@
+# Local environment values. Keep only the safe template in version control.
+.env
+.env.*
+!.env.example
+*.local
+
+# Flutter and Dart generated files.
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+
+# Android SDK paths, Gradle state, and signing credentials.
+.gradle/
+android/.gradle/
+android/local.properties
+local.properties
+android/key.properties
+key.properties
+*.jks
+*.keystore
+
+# IDE and local tooling metadata.
+.idea/
+*.iml
+
+# Local emulator images and user state can contain private app data.
+.emu-avd/
+.emu-user/
+
+# Local visual QA captures; these may contain account-specific screen data.
+preview-*.png
+
+# Logs.
+*.log
+npm-debug.log*
