@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Public chat voice output",
+  "description": "Spring Boot decodes provider base64, stores private audio and returns signed playback metadata. Null means no audio output.",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "required": ["available"],
+  "properties": {
+    "available": {"type": "boolean"},
+    "audio_url": {"type": "string", "format": "uri", "minLength": 1},
+    "content_type": {"enum": ["audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/mp4", "audio/aac", "audio/flac"]},
+    "format": {"enum": ["mp3", "wav", "ogg", "webm", "mp4", "m4a", "aac", "flac"]},
+    "language": {"type": "string", "minLength": 1, "maxLength": 35},
+    "message": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"type": "object", "properties": {"available": {"const": true}}, "required": ["available"]},
+      "then": {"required": ["audio_url", "content_type", "format", "language"]}
+    }
+  ]
+}

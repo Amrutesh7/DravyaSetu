@@ -1,198 +1,235 @@
 # DravyaSetu
 
-**AI-powered medicinal plant identification and knowledge assistance**
+**An AI assisted medicinal plant identification and knowledge platform**
 
-DravyaSetu is a student project that connects image-based plant identification with a searchable plant catalogue and a source-grounded knowledge assistant. It includes a responsive web client and a Flutter Android client. The platform is intended for educational exploration. Predictions and generated answers require independent verification and should not be used as medical advice or as proof that a plant is safe to consume.
+DravyaSetu brings plant image recognition and plant knowledge into one place. A person can photograph a plant, receive a preliminary identification with visual evidence, explore the supported plant catalogue, then ask a follow up question and see the sources behind the answer. The platform is available as a browser based web app and a native Android app.
 
-## Repository status
+The project addresses two connected challenges. Identifying a medicinal plant by sight can be difficult when species look alike or the photograph is unclear. Reliable information about a plant can also be difficult to find and understand. DravyaSetu combines a computer vision pipeline with a searchable, source grounded knowledge assistant, and presents both through a shared application API.
 
-The branches contain work from different team members. **The full stack is not yet integrated into `main`.** At the time of this review, main contains the web and mobile applications, shared contracts and architecture documentation. The substantive AI, backend and knowledge implementations are on the feature branches below. Empty files in the service directories on main are scaffolding.
+This is an educational and research prototype. A model prediction is not a botanical confirmation. The catalogue and assistant are not a clinical service, and an answer does not establish that a plant is safe to use. Verify important identifications and consult qualified professionals for health decisions.
 
-| Branch | Contents |
-| --- | --- |
-| [main](https://github.com/Amrutesh7/DravyaSetu/tree/main) | React web, Flutter Android, shared contracts and architecture documentation |
-| [develop](https://github.com/Amrutesh7/DravyaSetu/tree/develop) | Earlier shared-contract and directory scaffold |
-| [contract-freeze](https://github.com/Amrutesh7/DravyaSetu/tree/contract-freeze) | Earlier contract baseline |
-| [feature/person1-ai](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person1-ai) | Computer vision, inference, dataset tooling, model and evaluation artifacts |
-| [feature/person2-backend](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person2-backend) | Spring Boot API, PostgreSQL migrations, security, service clients, deployment configuration and tests |
-| [feature/person3-knowledge](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person3-knowledge) | Knowledge ingestion, retrieval, generation, translation and voice |
-| [feature/person4-frontend](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person4-frontend) | Web and mobile clients, also present on main at review time |
+## What a user can do
 
-The feature branches are independent snapshots. Their documentation and shared schemas can differ. Use the branch links to inspect the implementations and coordinate integration before treating a combined checkout as runnable.
+1. **Create and access an account.** Register with an email address, verify it, sign in, and recover a forgotten password.
+2. **Identify a plant.** Select one or more photos from a gallery or capture them with the Android camera. Choose a plant part when relevant and submit the images for analysis.
+3. **Review the result.** See whether the prediction is known or unknown, its confidence, the model version, alternative matches, similar species, and available Grad CAM evidence. A low confidence or unsuitable image can result in an unknown answer instead of a forced plant name.
+4. **Explore the plant library.** Search supported plant records and open a plant identity with common, scientific, and regional names when supplied.
+5. **Ask a follow up question.** Start a text conversation or submit a spoken question. Choose a supported language, optionally provide plant context, review the answer and its source records, and play generated audio when available.
+6. **Return to previous work.** Browse identification history and chat sessions associated with the signed in account.
 
-## Integration review
+The React web interface and the Flutter Android client implement these flows against the same public backend. They present information returned by the services and do not run the plant classifier or generate botanical answers on the device.
 
-[Draft PR #5](https://github.com/Amrutesh7/DravyaSetu/pull/5) consolidates the service implementations and clients with reconciled contracts, setup documentation and CI. Its [latest checks](https://github.com/Amrutesh7/DravyaSetu/actions/runs/50658965479) passed. The integration remains in review and has not been merged into main.
+## How the system works
 
-## Architecture
+A user interacts with the web or Android application. The Spring Boot API is the public entry point. It authenticates the request, checks its inputs, calls the appropriate internal service, and stores application records. The AI service analyzes images. The Knowledge service retrieves plant information, prepares an answer, and handles language and voice processing.
 
-```text
-React web / Flutter Android
-           |
-           v
-    Spring Boot public API ---- PostgreSQL / Flyway
-           |       |
-           v       v
-      AI service   Knowledge service
-      FastAPI      FastAPI / Qdrant / language and voice providers
+```mermaid
+flowchart TD
+    U[Person using DravyaSetu] --> W[React web]
+    U --> M[Flutter Android]
+    W --> B[Spring Boot API]
+    M --> B
+    B --> DB[(PostgreSQL and Flyway)]
+    B --> AI[AI service<br/>FastAPI and PyTorch]
+    B --> K[Knowledge service<br/>FastAPI and RAG]
+    AI --> REG[Shared plant registry]
+    K --> Q[(Qdrant knowledge index)]
+    K --> G[Gemini answer generation]
+    K --> V[Whisper transcription and Edge TTS]
+    B -. optional private media .-> S[Backblaze B2]
 ```
 
-The clients send requests to Spring Boot. The backend authenticates users, validates requests, calls internal services and persists application data. AI owns visual inference. Knowledge owns retrieval and answer generation. PostgreSQL stores application records, while Qdrant serves the knowledge index. Optional private Backblaze B2 storage holds media and exposes expiring signed URLs through the backend.
+The services have clear responsibilities.
 
-Shared plant IDs connect predictions, catalogue records and retrieved knowledge. Request IDs help trace calls across services. An `UNKNOWN` prediction is a valid outcome and is distinct from an unavailable service.
+| Part | What it does |
+| --- | --- |
+| Web and Android | Account screens, image capture and upload, result views, plant search, history, chat, language choice, and audio playback |
+| Spring Boot API | Public REST API, authentication and authorization, request validation, orchestration, persistence, rate limits, and consistent error responses |
+| AI service | Image quality screening, preprocessing, plant classification, confidence and unknown handling, multi image evidence fusion, similarity results, and Grad CAM |
+| Knowledge service | Plant content ingestion and indexing, semantic retrieval, grounded answer generation, multilingual processing, transcription, speech synthesis, and chat summarization |
+| PostgreSQL | User accounts, plant master records, identifications, images and heatmap references, chat sessions, messages, and summary metadata |
+| Qdrant | Vector search over prepared plant knowledge passages |
+| Backblaze B2 | Optional private archive for uploaded images, heatmaps, and generated answer audio |
 
-## Implemented components
+Shared plant identifiers join a visual prediction to a catalogue entry and plant specific knowledge. Request IDs are passed between services to help trace a request through logs. An unknown identification is a valid result. A service outage is a separate error.
 
-### Computer vision — Person 1
+## Project work by the team
 
-The AI branch contains a FastAPI inference service under `ai-service/`. Its pipeline checks image quality, preprocesses inputs, runs an EfficientNetV2-S classifier, applies confidence and unknown-detection logic, and constructs a structured response. The branch includes multi-image evidence handling, Grad-CAM output and visual embedding/similarity components. The backend calls `POST /ai/analyze`.
+The team divided the project into four connected responsibilities. The result is one application workflow, with each person contributing a service or client that fits a shared contract.
 
-Dataset scripts cover source inventories, exact and perceptual duplicate audits, review and quarantine workflows, and preprocessing checks. The branch README reports 6,017 images across 34 classes for the initial dataset. The checked-in evaluation summary reports 602 correct predictions out of 612 processed images (98.37% accuracy). These are recorded results for that test set. They do not establish performance on arbitrary field images or unsupported species.
+### Person 1 — Dataset preparation and computer vision
 
-The model metadata identifies a PyTorch EfficientNetV2-S model with 34 classes and a 300-pixel input size. Model weights and the class mapping must be available to the inference process. See [AI setup and pipeline](https://github.com/Amrutesh7/DravyaSetu/blob/feature/person1-ai/ai-service/README.md) and [model metadata](https://github.com/Amrutesh7/DravyaSetu/blob/feature/person1-ai/ai-service/artifacts/models/model_metadata.json).
+The AI work began with a curated image dataset for 34 supported medicinal plant classes. The branch documentation reports 6,017 images in total, divided into 4,793 training, 612 validation, and 612 test images. Dataset scripts support source inventory, class organisation, duplicate audits, visual review, image preprocessing checks, and evaluation. Exact duplicates are checked with hashes, while perceptually similar images are reviewed with perceptual hashing.
 
-### Backend and persistence — Person 2
+The inference model is EfficientNetV2-S, implemented with PyTorch and adapted to the shared plant registry. Its pipeline screens image quality, prepares the image for the model, produces ranked predictions, and applies confidence and unknown detection. The response can represent an unknown result when an image is unclear or does not sufficiently match a known class.
 
-The backend branch contains the Java 21 Spring Boot application in `backend/`. It provides the public API under `/api/v1`, with Spring Security, JWT authentication, validation, centralized errors and request tracing.
+For multiple photos, the pipeline combines evidence into a single observation. It also provides similar species and Grad CAM heatmaps that show image regions associated with a prediction. The checked in evaluation summary records 602 correct classifications among 612 test images, an accuracy of 98.37 percent for that evaluation set. This is a measured result on the documented test data. It does not predict accuracy for every field image or unsupported species.
 
-- Account flows include registration, email verification and resend, login, logout, profile lookup and password recovery using one-time codes. Mail can use local SMTP or Brevo.
-- Plant endpoints browse and search the catalogue and return details by ID or code.
-- Identification accepts multipart images and optional plant-part metadata, calls the AI service, records results and exposes history. The backend supports idempotency keys and optional storage of image and heatmap evidence.
-- Text and voice chat call the Knowledge service. Sessions and messages are persisted, with recent-message context and rolling summaries for longer conversations. Optional generated answer audio is stored in B2 and returned through signed playback URLs.
-- Flyway migrations create and evolve users, plants, identifications, image records, authentication audit and verification data, chat sessions, summaries and audio references. Preserve migration history when upgrading an existing database.
-- The branch includes health and OpenAPI support, rate limiting, configurable CORS, mock or real service clients, Docker Compose, a Render Blueprint and integration tests using PostgreSQL/Testcontainers.
+Relevant code and artifacts are under [ai-service](ai-service/README.md). The public boundary between the model and backend is described in the [AI API contract](docs/api/ai-api.md).
 
-See [backend setup](https://github.com/Amrutesh7/DravyaSetu/blob/feature/person2-backend/backend/README.md), [public API documentation](https://github.com/Amrutesh7/DravyaSetu/blob/feature/person2-backend/docs/api/backend-api.md) and [deployment checklist](https://github.com/Amrutesh7/DravyaSetu/blob/feature/person2-backend/docs/DEPLOYMENT_CHECKLIST.md).
+### Person 2 — Backend, authentication, and application data
 
-### Knowledge and multilingual assistance — Person 3
+The backend is the application core connecting the clients to AI and Knowledge. It is a Java 21 Spring Boot service with a public API under `/api/v1`.
 
-The `knowledge-service/` branch implementation extracts and cleans source documents, maps content to plant IDs, chunks text and builds an indexed knowledge base. Scripts under `knowledge-service/scripts/` support preparation and indexing. The runtime embeds queries with an ONNX-backed MiniLM model through FastEmbed and searches Qdrant. Retrieval can restrict results to a selected plant or general knowledge.
+Account work covers registration, email verification, verification resends, login, logout, profile lookup, and password recovery. JWT authentication and role checks protect signed in routes. The service validates incoming requests, applies rate limits, assigns request identifiers, and maps internal service errors into a consistent public error format.
 
-The RAG generator uses retrieved passages and source metadata to generate cited answers through Gemini, with a configurable model fallback chain. The language layer translates questions and responses as needed. The service supports English, Hindi, Kannada, Tamil and Telugu. Voice input uses Groq Whisper for transcription and Edge TTS for speech output. Chat and audio endpoints also accept conversation context, and a separate endpoint supports summarization.
+For an identification request, Spring Boot validates the account and image uploads, forwards the images to AI, validates the returned prediction, and records the result. Idempotency keys help avoid duplicate records when a client retries. It exposes saved identification history and preserves available alternatives and explanation data. With object storage enabled, private images and heatmaps are archived and returned through expiring signed URLs.
 
-The service can use a local Qdrant data directory or a remote Qdrant instance configured with `QDRANT_URL` and, where needed, `QDRANT_API_KEY`. Configure provider keys through environment variables. See [knowledge implementation](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person3-knowledge/knowledge-service).
+For chat, the backend forwards text or audio to Knowledge and persists conversation sessions and messages. It maintains recent message context and rolling summaries for longer chats. When audio generation is requested, returned audio is decoded and stored privately, then made available through an expiring playback URL.
 
-### Web and Android — Person 4
+PostgreSQL schema changes are tracked through Flyway migrations V1 to V28. The backend also includes OpenAPI documentation, health endpoints, integration tests, Docker Compose support, and a Render deployment blueprint. See [backend setup](backend/README.md), the [database schema](docs/database/schema.md), and the [public API reference](docs/api/backend-api.md).
 
-The web client in `web/` uses React, TypeScript, Vite and React Router. It includes public landing and About pages, account access and recovery, a signed-in workspace, identification uploads and results, searchable plant details, saved history, a full knowledge assistant and a floating mini assistant. The interface displays available confidence, alternatives, evidence, sources and audio from the API.
+### Person 3 — Knowledge, RAG, language, and voice
 
-The Flutter client in `mobile/` targets Android. It provides corresponding account and workspace flows, camera and gallery capture, optional plant-part selection, upload feedback, result and evidence views, catalogue search, history, text and voice chat, and audio playback. It uses Riverpod, go_router, Dio and secure storage for the bearer token. Android back navigation and camera permissions are handled in the app.
+The Knowledge service turns source material into passages that can be searched when a question arrives. The preparation scripts extract documents, clean text, map content to plant identities, divide it into chunks, and index those chunks. The checked in knowledge base includes plant specific content and general references such as WHO material and the Ayurvedic Pharmacopoeia.
 
-Both clients depend on the backend for identification and knowledge. Missing response fields are presented as unavailable. Profile editing and account deletion are outside the current API contract.
+At runtime, FastEmbed uses a MiniLM sentence embedding model to represent a question. Qdrant retrieves relevant passages. Retrieval can use a selected plant ID or search across the supported collection. The Gemini based answer generator uses retrieved context and prepares source metadata for the response. This grounding lets the application show references alongside an answer.
 
-See the [web guide](web/README.md) and [mobile guide](mobile/README.md) for detailed setup and deployment instructions.
+The service supports English, Hindi, Kannada, Tamil, and Telugu. It can translate a question into English for retrieval and generation, then return the answer in the requested language. Groq Whisper handles speech to text. Edge TTS generates spoken answers. The service also accepts conversation context and provides summarization for the backend's rolling chat memory.
 
-## Getting started
+The Knowledge implementation and indexing tools live in [knowledge-service](knowledge-service/README.md). Its service boundary is documented in the [Knowledge API contract](docs/api/knowledge-api.md).
 
-### Web client on main
+### Person 4 — Web and Android applications
 
-Install Node.js 20.19 or newer and npm. From the repository root
+The frontend work turns the service contracts into the experience people use. The web client is built with React, TypeScript, Vite, and React Router. It includes public landing and About pages, account access and recovery, and a signed in workspace with overview, identification, history, plant library, plant details, profile, and knowledge assistant pages. A compact assistant can be opened from workspace screens.
+
+The Android client is built with Flutter. It provides matching account, library, identification, history, and assistant flows, and adds native camera capture as well as gallery selection. Both clients support multiple image uploads, display available results and evidence, and handle loading, validation, and service errors. Text and voice conversations can include plant context, show sources, and play returned audio.
+
+The apps use the public Spring Boot API rather than accessing the model service, knowledge index, or database directly. See the [web guide](web/README.md) and [Android guide](mobile/README.md).
+
+## Plant identification in more detail
+
+The public identification endpoint accepts up to five images in a request. The backend forwards them to the internal AI endpoint as ordered `images` parts. An optional `plantPart` value is retained as application metadata.
+
+AI processing includes:
+
+- File and decoded image checks, including supported format, size, and image dimensions
+- Image quality checks and preprocessing for the classifier
+- Prediction across the 34 registered classes
+- Confidence and unknown detection
+- Evidence fusion when several images describe the same observation
+- Similar species and Grad CAM generation when the pipeline can provide them
+
+The backend maps the internal AI response to the public identification response, saves the record, and returns available image evidence. If the model returns `UNKNOWN`, the public plant ID is null. A service failure is reported separately from a successful unknown prediction.
+
+The identity list is in [shared/constants/plant-classes.json](shared/constants/plant-classes.json). Keep the identifiers in the model mapping, backend plant table, knowledge index, and clients aligned.
+
+## Knowledge assistant in more detail
+
+The text chat flow sends a question, selected response language, optional plant ID, and session ID from the client to the backend. The backend reconstructs conversation context from saved messages and any rolling summary, then calls Knowledge. Knowledge searches the relevant Qdrant content and returns an answer, response language, and source records. The backend stores the user and assistant turns and returns the public response.
+
+For voice chat, the client uploads a recording. Knowledge transcribes it, processes the question using the same retrieval and answer flow, and can synthesize the answer. The backend stores the transcript as the user turn and can archive generated audio for playback. Voice input and output depend on external provider access and configured storage.
+
+This is an information and exploration tool. The source registry can identify records whose bibliographic details still need verification. Users should inspect references and independently verify important claims.
+
+## Repository map
+
+```text
+.
+├── ai-service/       Person 1 image quality, inference, model, and evaluation
+├── backend/          Person 2 Spring Boot API and database integration
+├── docs/             Architecture, API, database, and deployment documentation
+├── knowledge-service/ Person 3 ingestion, RAG, multilingual and voice service
+├── mobile/           Person 4 Flutter Android application
+├── shared/           Plant IDs, languages, API schemas, and sample payloads
+├── web/              Person 4 React web application
+├── docker-compose.yml
+└── render.yaml
+```
+
+The root README describes the complete product. Component READMEs and API documents provide implementation and setup detail for each area.
+
+## Main API routes
+
+All routes below are relative to the public base `/api/v1`. Signed in requests use a bearer access token.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register`, `/auth/verify-email`, `/auth/resend-verification` | Create and verify an account |
+| POST | `/auth/login`, `/auth/logout` | Start and end authenticated access |
+| GET | `/auth/me` | Read the current account profile |
+| POST | `/auth/forgot-password`, `/auth/verify-reset-otp`, `/auth/reset-password` | Recover account access |
+| GET | `/plants`, `/plants/{plantId}`, `/plants/code/{plantCode}` | Search and view plant records |
+| POST | `/identifications` | Submit plant photos |
+| GET | `/identifications`, `/identifications/{id}` | View saved identification history |
+| POST | `/chat`, `/chat/voice` | Ask a text or spoken question |
+| GET | `/chat/sessions`, `/chat/sessions/{sessionId}`, `/chat/sessions/{sessionId}/messages` | Browse saved conversations |
+| GET | `/languages` | Read supported assistant languages |
+
+See [backend API documentation](docs/api/backend-api.md) and [voice API documentation](docs/api/voice-api.md) for detailed request and response formats.
+
+## Running the prototype
+
+The web and Android clients need a reachable Spring Boot API. A complete local experience also needs the AI model artifacts, a populated Qdrant collection, and the relevant provider credentials. Follow the component instructions for each service.
+
+### Backend and local supporting services
+
+Use Java 21 and Maven. Copy the root `.env.example` to `.env` and set a database password and JWT secret. Configure mail for account verification, or use the included Mailpit service during local development.
+
+```sh
+docker compose up -d postgres mailpit
+mvn -f backend/pom.xml spring-boot:run
+```
+
+The API is served at `http://localhost:8080/api/v1`. Swagger UI is at `http://localhost:8080/api/v1/swagger-ui/index.html`. Mock clients are available when the real AI or Knowledge Spring profiles are not selected.
+
+### AI service
+
+Use Python 3.11, create an isolated environment, and make sure the required model checkpoint and class mapping are present.
+
+```sh
+cd ai-service
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+### Knowledge service
+
+Use a separate Python 3.11 environment. Configure `GEMINI_API_KEY` for generation and translation, `GROQ_API_KEY` for transcription, and Qdrant settings when using a remote index.
+
+```sh
+cd knowledge-service
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8002
+```
+
+The local Qdrant path is used when no remote `QDRANT_URL` is configured. Review the indexing script before running it because it recreates the selected collection.
+
+### Web client
+
+Set `VITE_API_BASE_URL` in `web/.env` to the backend URL ending in `/api/v1`.
 
 ```sh
 cd web
 npm install
-```
-
-Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` to a reachable backend URL ending in `/api/v1`. Then run
-
-```sh
 npm run dev
-npm run build
 ```
 
-The API must allow the browser origin through CORS. Vite embeds public environment values in the build, so never put secrets in `VITE_*` variables.
+### Android client
 
-### Flutter Android client on main
-
-Install Flutter, the Android SDK and JDK 17 for Android compilation. From the repository root
+Flutter reads build settings through Dart defines. It does not automatically load `.env`.
 
 ```sh
 cd mobile
 flutter pub get
 flutter run --dart-define=API_BASE_URL=https://your-api-host.example/api/v1
-flutter test
-flutter analyze
 ```
 
-The API URL and timeout values are compile-time Dart defines. Flutter does not automatically load `.env`. See the mobile guide for Android build instructions.
+More detailed setup, build, and deployment notes are in [web/README.md](web/README.md), [mobile/README.md](mobile/README.md), and [backend/README.md](backend/README.md).
 
-### Backend on the backend branch
+## Important project boundaries
 
-Use Java 21, Maven, PostgreSQL and Docker for container-based integration tests. In a separate checkout of `feature/person2-backend`, configure the ignored environment file from the provided template. Supply a database password and a strong JWT secret. Configure mail delivery for verification and reset flows.
+- The classifier covers the 34 registered classes. A plant outside those classes may be returned as unknown.
+- The image quality checks are preliminary screening for inference. The project does not measure chemical composition or certify medicinal quality.
+- Catalogue identity and regional names do not by themselves constitute treatment or dosage guidance.
+- Generated answers depend on retrieved documents and external services. Citations are provided to help users trace information, and some source records may need bibliographic verification.
+- Live provider configuration, object storage, and deployment readiness must be checked in the environment where the system runs.
 
-```sh
-docker compose up -d postgres mailpit
-cd backend
-mvn spring-boot:run
-mvn test
-```
-
-The local API base is `http://localhost:8080/api/v1`. Mailpit is available at `http://localhost:8025` when running the Compose services. The `real-ai` and `real-knowledge` Spring profiles select real service clients independently. Without each profile the corresponding mock client is used. Check `SPRING_PROFILES_ACTIVE` and environment settings before testing. The branch README describes the Docker API version option for newer Docker engines.
-
-### AI and knowledge services on their branches
-
-In a checkout of `feature/person1-ai`, use Python 3.11, install `ai-service/requirements.txt` in a virtual environment and ensure the model artifacts are present. From `ai-service/`
-
-```sh
-pip install -r requirements.txt
-uvicorn app.main:app --port 8001
-```
-
-In a checkout of `feature/person3-knowledge`, install the knowledge dependencies in a separate environment, configure the provider credentials and ensure the Qdrant collection is available. From `knowledge-service/`
-
-```sh
-pip install -r requirements.txt
-uvicorn app.main:app --port 8002
-```
-
-Configure the backend's `AI_BASE_URL` and `KNOWLEDGE_BASE_URL` to point to the intended services. These commands describe individual branch entry points. A combined local stack requires the integration work described below.
-
-## API overview
-
-| Method | Public path under `/api/v1` | Purpose |
-| --- | --- | --- |
-| POST | `/auth/register`, `/auth/verify-email`, `/auth/resend-verification` | Create and verify an account |
-| POST | `/auth/login`, `/auth/logout` | Start or end a session |
-| GET | `/auth/me` | Current account |
-| POST | `/auth/forgot-password`, `/auth/verify-reset-otp`, `/auth/reset-password` | Password recovery |
-| GET | `/plants`, `/plants/{plantId}`, `/plants/code/{plantCode}` | Catalogue and details |
-| POST | `/identifications` | Submit multipart images using `image` and optional `plantPart` |
-| GET | `/identifications`, `/identifications/{id}` | Identification history and details |
-| POST | `/chat`, `/chat/voice` | Text or multipart audio question |
-| GET | `/chat/sessions`, `/chat/sessions/{sessionId}`, `/chat/sessions/{sessionId}/messages` | Conversation history |
-| GET | `/languages` | Supported languages |
-
-Authenticated calls use `Authorization: Bearer <access-token>`. Consult the backend branch's [integration guide](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person2-backend/output/pdf) and controller definitions for exact fields, limits and errors. Service-to-service endpoints are internal to the application architecture.
-
-## Shared contracts and integration
-
-- `shared/constants/plant-classes.json` defines canonical plant identities. Keep IDs consistent across model mapping, database, knowledge documents and clients.
-- `shared/constants/supported-languages.json` lists English, Hindi, Kannada, Tamil and Telugu. The backend language service and knowledge language configuration include all five. Client fallback lists may still contain four languages. Prefer the backend language endpoint.
-- `shared/contracts/` contains JSON schemas for AI, identification, plants, knowledge, voice, memory and errors. `shared/sample-data/` provides example payloads.
-- `docs/architecture/` explains boundaries and data flow. `docs/api/` and `docs/database/` contain contract and schema documentation.
-
-The backend branch modifies several shared schemas, error codes and samples relative to main. The AI branch also changes the AI response schema. Reconcile these changes against actual request and response implementations before merging. Avoid replacing shared files wholesale with a branch copy. Check plant IDs, status values, multipart names, language codes and error handling across services.
-
-## Configuration and deployment
-
-The backend branch includes `docker-compose.yml` and `render.yaml`. Compose provides PostgreSQL, Mailpit and the backend; the real AI and Knowledge services may be remote. The Render configuration uses external services and environment secrets. The client READMEs describe static web deployment and Android builds.
-
-Keep database credentials, JWT and OTP secrets, mail credentials, storage keys and model-provider keys in server-side environment settings. Configure exact allowed frontend origins. B2 must be enabled and configured for persistent media and playable generated audio. Hosted service availability, provider quotas and cold starts can affect requests. Check deployment readiness and live provider configuration before relying on hosted URLs.
-
-## Verification and remaining integration work
-
-1. Bring the feature implementations together in a dedicated integration branch. Review shared-contract differences and preserve the frontend and backend changes. Do not assume a clean Git merge proves wire compatibility.
-2. Run backend tests against PostgreSQL, AI tests in the AI environment, and client builds and Flutter tests. Validate knowledge indexing and retrieval with the configured Qdrant collection.
-3. Exercise registration and verification, login, image upload, unknown results, history, catalogue search, text chat, voice transcription and audio playback through the public API. Check failures and service outages as well as successful responses.
-4. Verify deployed service URLs, credentials, CORS, migrations and signed media access in the target environment. The existence of deployment configuration does not establish that live integrations have passed.
-
-## Project documentation
+## Further reading
 
 - [System architecture](docs/architecture/system-architecture.md)
 - [Data flow](docs/architecture/data-flow.md)
 - [Service boundaries](docs/architecture/service-boundaries.md)
 - [Integration rules](docs/architecture/integration-rules.md)
-- [Shared schemas](shared/contracts/)
-- [Backend deployment material](https://github.com/Amrutesh7/DravyaSetu/tree/feature/person2-backend/docs)
-
-The project is developed collaboratively across AI, backend, knowledge and frontend responsibilities. Branch documentation records the implementation details and handoffs for each area.
+- [Shared request and response schemas](shared/contracts/)
+- [Frontend and mobile integration guide](output/pdf/DravyaSetu_Frontend_Integration_Guide.pdf)

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SummarizeRequest",
+  "description": "Internal Knowledge service contract, verified against deployed OpenAPI on 2026-11-28.",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Request Id"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Session Id"
+    },
+    "existing_summary": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Existing Summary"
+    },
+    "messages_to_summarize": {
+      "items": {
+        "$ref": "#/$defs/MessageToSummarize"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Messages To Summarize"
+    },
+    "summary_max_tokens": {
+      "type": "integer",
+      "maximum": 2000.0,
+      "minimum": 100.0,
+      "title": "Summary Max Tokens",
+      "default": 500
+    },
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metadata"
+    }
+  },
+  "type": "object",
+  "required": [
+    "request_id",
+    "session_id",
+    "messages_to_summarize"
+  ],
+  "$defs": {
+    "MessageToSummarize": {
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Message Id"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Content"
+        },
+        "created_at": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "message_id",
+        "role",
+        "content",
+        "created_at"
+      ],
+      "title": "MessageToSummarize"
+    }
+  }
+}

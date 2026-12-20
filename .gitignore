@@ -1,0 +1,53 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# Python and notebooks
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Java and web builds
+target/
+*.class
+node_modules/
+dist/
+build/
+.gradle/
+local.properties
+
+# Generated data and local artifacts
+knowledge-service/knowledge-base/qdrant_data/
+ai-service/data/
+ai-service/artifacts/gradcam/
+ai-service/artifacts/embeddings/
+ai-service/artifacts/indexes/
+*.pth
+!ai-service/artifacts/models/efficientnet_v2_s.pth
+*.pt
+*.onnx
+*.safetensors
+*.log
+*.tmp
+*.bak
+backups/
+*.dump
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

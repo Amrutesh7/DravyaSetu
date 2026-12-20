@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChatRequest",
+  "description": "Internal Knowledge service contract, verified against deployed OpenAPI on 2026-11-28.",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "title": "Request Id"
+    },
+    "session_id": {
+      "type": "string",
+      "title": "Session Id"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Message"
+    },
+    "input_type": {
+      "type": "string",
+      "const": "text",
+      "title": "Input Type",
+      "default": "text"
+    },
+    "input_language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Input Language",
+      "default": "en"
+    },
+    "response_language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Response Language",
+      "default": "en"
+    },
+    "plant_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Plant Id"
+    },
+    "conversation_context": {
+      "$ref": "#/$defs/ConversationContext"
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "title": "Generate Audio",
+      "default": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "request_id",
+    "session_id",
+    "message"
+  ],
+  "$defs": {
+    "ConversationContext": {
+      "properties": {
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "recent_messages": {
+          "items": {
+            "$ref": "#/$defs/RecentMessage"
+          },
+          "type": "array",
+          "title": "Recent Messages"
+        }
+      },
+      "type": "object",
+      "title": "ConversationContext"
+    },
+    "RecentMessage": {
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role"
+        },
+        "content": {
+          "type": "string",
+          "title": "Content"
+        }
+      },
+      "type": "object",
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "RecentMessage"
+    }
+  }
+}
