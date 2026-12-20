@@ -151,12 +151,13 @@ The knowledge index contains source text and metadata. Review references and lic
 ## Verification
 
 ```sh
-mvn -f backend/pom.xml test
+python scripts/verify_repository.py
+mvn -f backend/pom.xml test -Ddocker.api.version=1.44
 cd ai-service
-pytest
+python -m pytest tests
 ```
 
-Backend integration tests require Docker for PostgreSQL Testcontainers. AI tests require the Python dependencies and, for model-dependent checks, the model artifacts. Run client checks from their respective directories. For end-to-end verification, exercise account verification, upload, unknown results, history, search, text chat, voice and playback through the public API.
+GitHub Actions runs the repository checks, web build, Android analysis and tests, backend tests, vision tests and knowledge compilation. Android analysis reports informational diagnostics without failing the build. Backend integration tests require Docker for PostgreSQL Testcontainers. The Docker API version flag supports newer Docker engines. AI tests require the Python dependencies and, for model-dependent checks, the model artifacts. Run client checks from their respective directories. For end-to-end verification, exercise account verification, upload, unknown results, history, search, text chat, voice and playback through the public API.
 
 ## Deployment and security
 
