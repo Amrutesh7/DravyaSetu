@@ -1,0 +1,15 @@
+# DravyaSetu Knowledge Service - requirements.txt
+# Install with: pip install -r requirements.txt
+
+fastapi
+uvicorn[standard]
+qdrant-client
+fastembed
+httpx
+google-genai
+python-dotenv
+pydantic
+python-multipart
+edge-tts
+groq
+python-multipart

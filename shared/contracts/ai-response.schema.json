@@ -137,7 +137,7 @@
       "additionalProperties": false,
       "required": [
         "method",
-        "heatmap_url"
+        "heatmaps"
       ],
       "properties": {
         "method": {
@@ -146,11 +146,33 @@
             "GRAD_CAM"
           ]
         },
-        "heatmap_url": {
-          "type": [
-            "string",
-            "null"
-          ]
+        "heatmaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "image_index",
+              "image_data",
+              "media_type"
+            ],
+            "properties": {
+              "image_index": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "image_data": {
+                "type": "string",
+                "contentEncoding": "base64"
+              },
+              "media_type": {
+                "type": "string",
+                "enum": [
+                  "image/jpeg"
+                ]
+              }
+            }
+          }
         }
       }
     },
