@@ -20,6 +20,10 @@ The branches contain work from different team members. **The full stack is not y
 
 The feature branches are independent snapshots. Their documentation and shared schemas can differ. Use the branch links to inspect the implementations and coordinate integration before treating a combined checkout as runnable.
 
+## Integration review
+
+[Draft PR #5](https://github.com/Amrutesh7/DravyaSetu/pull/5) consolidates the service implementations and clients with reconciled contracts, setup documentation and CI. Its [latest checks](https://github.com/Amrutesh7/DravyaSetu/actions/runs/50658965479) passed. The integration remains in review and has not been merged into main.
+
 ## Architecture
 
 ```text
